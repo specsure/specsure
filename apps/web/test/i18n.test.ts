@@ -27,6 +27,17 @@ describe('i18n', () => {
     expect(ru.verdict.published.lower('minor', 'major')).toBe(
       'Версия опубликована как минорная, а изменения токенов требуют мажорной.',
     )
+    expect(ru.verdict.published.higher('patch', 'none')).toBe(
+      'Версия опубликована как патч, хотя самим токенам новая версия не нужна. Остальное могут объяснить другие изменения в пакете.',
+    )
+  })
+
+  it('agrees the verb with the count in the code summary', () => {
+    expect(nb(ru.yourCode.summary(3, 5, 2))).toBe(
+      'В 2 файлах вашего кода сломаются 3 места, ещё 5 мест будут выглядеть иначе.',
+    )
+    expect(nb(ru.yourCode.summary(1, 0, 1))).toBe('В 1 файле вашего кода сломается 1 место.')
+    expect(nb(ru.yourCode.summary(0, 21, 21))).toBe('В 21 файле вашего кода 21 место будет выглядеть иначе.')
   })
 
   it('maps addresses between languages', () => {
