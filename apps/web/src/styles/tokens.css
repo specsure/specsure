@@ -2,7 +2,8 @@
  * Specsure tokens. The base comes from the Mockplate design system on purpose: same family,
  * same neutrals, type scale, radii and spacing. The accent is red, as in Raycast, and stays on
  * interaction and brand (focus, selection, loading, the mark); content color is semantic only. Dark is the primary theme on bare :root;
- * light applies under prefers-color-scheme: light (unless data-theme="dark") and data-theme="light".
+ * light applies under prefers-color-scheme: light (unless data-theme="dark") and data-theme="light". The site sets
+ * data-theme="dark" on <html> (Base.astro, the report example): it is always dark, whatever the system's theme.
  */
 
 :root {
