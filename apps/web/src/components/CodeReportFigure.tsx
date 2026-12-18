@@ -16,7 +16,7 @@ export default function CodeReportFigure({
   return (
     <LangProvider lang={lang}>
       <figure className="figure code-figure">
-        <CodeReportView report={report} label="" />
+        <CodeReportView report={report} label="" controls={false} />
         <figcaption>{caption}</figcaption>
       </figure>
     </LangProvider>

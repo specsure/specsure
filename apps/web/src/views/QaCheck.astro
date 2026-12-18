@@ -1,0 +1,103 @@
+---
+// Design QA: a check kept in this browser, in the report viewer. The check's id is the address's fragment
+// (/tools/qa/check#<id>, or #<id>/<n> to open at its n-th frame); its data and pictures come from IndexedDB
+// (src/lib/qa/store.ts), as the example's come from a file. Its screens' frames are the viewer's pairs, screen by
+// screen, each under its screen's name; a screen's whole page is theirs. Without the check (another browser, a
+// cleared one) the page goes back to Design QA.
+import viewer from '../qa/viewer.html?raw'
+
+interface Props {
+  lang: 'en' | 'ru'
+}
+const { lang } = Astro.props
+const prefix = lang === 'ru' ? '/ru' : ''
+const back = { href: `${prefix}/tools/qa`, label: 'Design QA' }
+const add = `${prefix}/tools/qa?add=`
+// the same check in the other language (the menu's language row), the check's id put after it
+const langs = { en: '/tools/qa/check#', ru: '/ru/tools/qa/check#' }
+
+const RESET =
+  ':root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}' +
+  'body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}'
+
+const html = viewer
+  .replace(/(href="%SITE%[^"]*") target="_blank" rel="noopener"/g, '$1')
+  .replaceAll('%SITE%', prefix)
+  .replace('<title>Сверка Simple Design System</title>', '<title>Design QA</title>')
+  .replace('<span class="root">Simple Design System</span>', '<span class="root"></span>')
+  .replace('<h1>Сверка Simple Design System</h1>', '<h1>Design QA</h1>')
+---
+
+<html lang={lang} data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0c0c0e" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style is:inline set:html={RESET} />
+    <script is:inline define:vars={{ back, add, lang, langs }}>
+      window.SPECSURE_REPORT = new Promise((resolve, reject) => {
+        const [key, n] = location.hash.slice(1).split('/')
+        const id = decodeURIComponent(key || '')
+        const req = indexedDB.open('specsure-qa', 1)
+        req.onupgradeneeded = () => req.result.createObjectStore('checks', { keyPath: 'id' })
+        req.onerror = () => reject(req.error)
+        req.onsuccess = () => {
+          const db = req.result
+          const get = db.transaction('checks', 'readonly').objectStore('checks').get(id)
+          get.onerror = () => reject(get.error)
+          get.onsuccess = () => {
+            db.close()
+            const c = get.result
+            if (!c || !Array.isArray(c.screens) || !c.screens.some((s) => s.frames.length)) {
+              location.replace(back.href)
+              return reject(new Error('no such check'))
+            }
+            const url = (b) => URL.createObjectURL(b)
+            // a screen named by its page: the address's path (with its query, if any), or its host for the home page
+            const named = (s) => {
+              try {
+                const u = new URL(s.url)
+                return (decodeURIComponent(u.pathname).replace(/\/+$/, '') || u.host) + u.search
+              } catch {
+                return s.url
+              }
+            }
+            const screens = c.screens.filter((s) => s.frames.length)
+            // the same page captured in two windows (a phone's and a desktop's) is told apart by the window's width
+            const twice = (s) => screens.filter((o) => named(o) === named(s)).length > 1
+            const pairs = []
+            const full = []
+            for (const s of screens) {
+              const at = full.length
+              const group = twice(s) ? `${named(s)} · ${s.width} px` : named(s)
+              full.push({ w: s.full.w, h: s.full.h, tiles: s.full.tiles.map(([b, h]) => [url(b), h]) })
+              for (const f of s.frames) {
+                // the items in the page's language; a check made before both were kept has its own only
+                const pair = (f.report.pairs && f.report.pairs[lang]) || f.report.pair
+                pairs.push({ ...pair, frame: url(f.report.frame), page: url(f.report.page), full: at, group })
+              }
+            }
+            // the check's crumb is its Figma file; the pair's name is beside it, in the list of pairs
+            const title = c.file || pairs[0].name
+            const open = Number(n)
+            resolve({
+              title,
+              heading: title,
+              back,
+              add: { href: add + encodeURIComponent(c.id) },
+              langs: { en: langs.en + encodeURIComponent(c.id), ru: langs.ru + encodeURIComponent(c.id) },
+              stateKey: c.id,
+              ...(Number.isInteger(open) && n ? { open } : {}),
+              ...(lang === 'en' ? { lang: 'en' } : {}),
+              pairs,
+              full,
+            })
+          }
+        }
+      })
+    </script>
+  </head>
+  <body set:html={html} />
+</html>

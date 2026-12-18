@@ -15,7 +15,7 @@ const p = messages[lang].fixPage
   <header class="page-head">
     <h1>Token Fix</h1>
     <p>
-      {p.lead}{' '}
+      <span class="page-head__lead">{p.lead}{' '}</span>
       <a class="inline-link" href={localePath(lang, '/tools/fix/guide')}>{p.guide}</a>
       {' · '}
       <a class="inline-link" href={localePath(lang, '/tools/mcp')}>{p.how}</a>

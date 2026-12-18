@@ -13,6 +13,8 @@ interface Props {
   changed: Map<string, Level>
   /** Opens the change of a token, when it has one. */
   onPick?: ((id: string) => void) | undefined
+  /** The token in the middle is outlined in a neutral line: colour is left to the changes around it. */
+  calm?: boolean
 }
 
 const UP = 3
@@ -58,7 +60,7 @@ function valueIn(node: GraphNode | undefined, context: Record<string, string>) {
  * The token in its graph: what it takes its value from (above, down to the literal) and what
  * uses it (below, up to three steps). Tokens changed in this comparison are marked.
  */
-export function GraphView({ id, graph, context, changed, onPick }: Props) {
+export function GraphView({ id, graph, context, changed, onPick, calm }: Props) {
   const t = useT()
   const { rows, links } = useMemo(() => {
     const uses = new Map<string, string[]>()
@@ -116,7 +118,7 @@ export function GraphView({ id, graph, context, changed, onPick }: Props) {
   const firstDown = rows.findIndex((r) => r.side === 'down')
 
   return (
-    <div className="graph" ref={box}>
+    <div className={`graph${calm ? ' graph--calm' : ''}`} ref={box}>
       <svg className="graph__lines" aria-hidden="true">
         {paths.map((d) => (
           <path key={d} d={d} />

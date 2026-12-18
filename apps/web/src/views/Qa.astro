@@ -1,0 +1,23 @@
+---
+import QaHome from '../components/QaHome'
+import { type Lang, localePath } from '../i18n'
+import { messages } from '../i18n/messages'
+import Base from '../layouts/Base.astro'
+
+interface Props {
+  lang: Lang
+}
+const { lang } = Astro.props
+const d = messages[lang].qaPage
+---
+
+<Base title={d.title} description={d.description} path="/tools/qa" lang={lang}>
+  <header class="page-head">
+    <h1>Design QA</h1>
+    <p>
+      <span class="page-head__lead">{d.lead}{' '}</span>
+      <a class="inline-link" href={localePath(lang, '/tools/qa/guide')}>{d.how}</a>
+    </p>
+  </header>
+  <QaHome client:only="react" lang={lang} />
+</Base>

@@ -15,14 +15,14 @@
   --panel: #111113;
   --raised: #18181b;
   --field: #1e1e22;
-  --hover: #26262b;
-  --active: #2e2e34;
+  --hover: #1c1c20;
+  --active: #26262b;
   --line: #222227;
   --line-strong: #36363d;
   --hairline: #ffffff17;
   /* The hairline over the page background, opaque: outlines that sit on the animated backdrop
      would show its dither through a translucent line. */
-  --edge: #222224;
+  --edge: #2a2a2f;
   --highlight: #ffffff0d;
   --glass: #111113c2;
 
@@ -115,9 +115,9 @@
     --panel: #ffffff;
     --raised: #ffffff;
     --field: #f1f1f4;
-    --hover: #eaeaee;
-    --active: #e2e2e8;
-    --line: #e4e4e9;
+    --hover: #f5f5f7;
+    --active: #ebebef;
+    --line: #e7e7ec;
     --line-strong: #cfcfd6;
     --hairline: #00000014;
     --edge: #dfdfe2;
@@ -149,9 +149,9 @@
   --panel: #ffffff;
   --raised: #ffffff;
   --field: #f1f1f4;
-  --hover: #eaeaee;
-  --active: #e2e2e8;
-  --line: #e4e4e9;
+  --hover: #f5f5f7;
+  --active: #ebebef;
+  --line: #e7e7ec;
   --line-strong: #cfcfd6;
   --hairline: #00000014;
   --edge: #dfdfe2;

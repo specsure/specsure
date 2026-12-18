@@ -85,8 +85,11 @@ export type RunResponse =
       ok: false
       side?: 'base' | 'head' | 'code'
       error: string
-      /** GitHub refused without a token: the repository may be private. */
-      hint?: 'private' | 'reload'
+      /**
+       * private: GitHub refused without a token, the repository may be private. reload: a part of a newer build is
+       * missing, the site was updated while the page was open. load: the tool's own code didn't load.
+       */
+      hint?: 'private' | 'reload' | 'load'
     }
 
 /** Stage of a run; the page words it in its language. */

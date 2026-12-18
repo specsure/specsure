@@ -1,0 +1,124 @@
+---
+layout: ../../../layouts/Doc.astro
+title: Design QA guide
+description: How Design QA compares a Figma frame, a prototype or a frame's JSON with the live page, what the report shows, and how its differences become tasks.
+path: /tools/qa/guide
+---
+
+import QaShot from '../../../components/QaShot.astro'
+
+# Design QA guide
+
+Design QA compares a mockup with the live page and lists where the build parts from it: spacing, type, colors, sizes, and elements that are missing or extra. [Open Design QA](/tools/qa)
+
+## Why you need it
+
+A built page is usually checked by eye: the mockup in one window, the page in another, remarks as screenshots in a chat. Differences slip through on the way:
+
+- **Small differences look right.** A 14px font where the mockup has 16, a 20px gap instead of 24: each looks fine on its own, and together they take the page away from the design.
+- **An overlay shows pixels.** Once one block shifts, everything below it differs, and the overlay can't say which property is off.
+- **Long pages tire the eye.** The sixth section of a landing page gets a quicker look than the first.
+- **Screenshots make poor tasks.** An arrow on a picture doesn't say what to change, and checking the fix means taking the screenshot again.
+
+Design QA reads both sides as elements. It finds each layer of the mockup on the page, compares color, type, size, border, radius, spacing and position, and lists every difference with both values.
+
+## How to use it
+
+1. **Give the mockup.** Paste a link to a Figma frame: right-click the frame, **Copy/Paste as**, **Copy link to selection**. The first time, press **Connect Figma** and paste an access key. In place of the frame's link you can paste a prototype's address or drop a frame's JSON on the form.
+2. **Give the page:** paste its address.
+3. **Press Check** (<kbd>⌘</kbd> <kbd>↵</kbd>). In about half a minute the report opens.
+
+## The mockup
+
+- **A link to a Figma frame.** Design QA reads the frame through Figma's API with your access key: its layers with their styles, and a picture of the frame. To get a key, open Figma's settings, the **Security** tab, and under **Personal access tokens** press **Generate new token**; leave one scope, **File content: Read only**. The key is saved in this browser and goes only to Figma. The link has to lead to one frame: a link to the whole file won't do. A file from the Figma Community opens once you duplicate it to your drafts and paste the copy's link.
+- **A prototype's address.** A prototype in code is compared with the live site the same way. It opens in a 1440px window, or as wide as the other pages of the check.
+- **A frame's JSON from any Figma plugin.** Drop the file on the form or choose it with **+**. Design QA reads Figma's REST format, which Figma's API returns and plugins save with Figma's own JSON export, and the plugin API's fields, which plugins that copy layer properties write. A file with several frames becomes one check with a pair for each, the widest first. Such files hold no picture of the frame, so the report draws one from the layers. Without a real picture, images and icons are compared by their layers alone, and more elements may land in **Not on the page**.
+
+## The page
+
+- **Any address that opens without signing in.** Pages behind a sign-in, on your computer (`localhost`) or in a private network can't be opened from outside.
+- **A window as wide as the frame.** For a 1440px frame the page opens in a 1440 × 900 window; frames from 1920px get a window 1080px high, frames under 768px one 812px high. The page is captured whole, top to bottom, in the light theme, up to 30,000 pixels tall.
+- **20 captures an hour.** A check captures one page, two with a prototype. One IP address can make 20 captures an hour.
+
+## Several frames of one page
+
+In the report, open the menu with the frame's name at the top and choose **Add a frame**. The form opens with the page's address filled in, and the new frame joins the same check: this is how the desktop, tablet and phone frames of one page are checked together. <kbd>[</kbd> and <kbd>]</kbd> switch between them. A frame narrower than the others, such as a section or a card, counts as a part of the page, which then opens as wide as for the others.
+
+## The report
+
+<QaShot lang="en" caption="The example: the Hydra landing page checked against its 1440px frame. Click to open it and try everything below." />
+
+The report has three columns.
+
+**The list** on the left holds every difference, grouped by what differs: **Not on the page**, **Not in the mockup**, **Different blocks**, **Color**, **Typography**, **Size**, **Border and radius**, **Spacing and position**, **Text** and **Other**. One change found in many places is one item, such as “Weight 700 → 600, 16 texts”. **Different blocks** are whole areas that differ: a background on one side only, another theme, a block much larger or smaller, a picture in the mockup built from elements on the page. Spacing goes by block of the page, from the top down. Differences that come from placeholder text in the mockup, such as lorem ipsum, “Title” or “$0”, wait in **Data**, folded. The tabs **To review**, **Decided** and **All** filter the list by decision; **All** also shows what was checked and matches.
+
+**The mockup and the page** stand in the middle, with the selected item outlined on both:
+
+- **Fragment** shows the item close up, **Whole frame** the frame next to its part of the page, and **Whole page** the page top to bottom with the compared part marked.
+- Compare them **Side by side**, as an **Overlay**, where a slider sets the mockup's opacity and holding <kbd>Space</kbd> hides it, or with a **Swipe**.
+- Put them left and right or top and bottom, and hide the outlines when they get in the way.
+
+**The inspector** on the right has two tabs. **Item** gives the property with its value in the mockup and on the page and, for a frame read by link, opens the layer in Figma. **Pair** says what was compared: the frame, the page with its window, theme and capture date, the part of the page, and how many elements were matched.
+
+## Decisions and tasks
+
+Each difference gets one of three decisions:
+
+| Key | Decision | When |
+|---|---|---|
+| <kbd>1</kbd> | **Fix on the page** | The page should look like the mockup |
+| <kbd>2</kbd> | **Keep as is** | The difference is fine, nothing to fix |
+| <kbd>3</kbd> | **Matching error** | No real difference, or different elements were compared |
+
+<kbd>0</kbd> clears a decision. After each decision the next item opens.
+
+**Tasks** (<kbd>T</kbd>) collects the items marked **Fix on the page** from every pair as text for your tracker, with both values in each line:
+
+```text
+Design QA example: what to fix on the page
+
+Hydra landing page, 1440 px
+- #13 Weight 700 → 600 (in 16 places). Font weight: mockup 700, page 600.
+- #15 Dive Into The Depths. Font size: mockup 46 px, page 48 px.
+```
+
+## Your checks
+
+Checks are saved in this browser. The Design QA page lists them under **Your checks**, with how many items are left to review; open one to go on where you stopped. The report is made for a tablet or a computer and needs a screen wider than 700px.
+
+## When the page doesn't match the mockup
+
+If the page holds few of the mockup's texts, Design QA stops before the report: **Looks like two different products**. Check that both links lead to the same screen. A mockup filled with placeholder text can still be checked: press **Open the report**.
+
+## Keyboard
+
+| Keys | Action |
+|---|---|
+| <kbd>⌘</kbd> <kbd>↵</kbd> | Check, on the form |
+| <kbd>↓</kbd> <kbd>↑</kbd> | Next and previous item |
+| <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> | Fix, keep, matching error |
+| <kbd>0</kbd> | Clear the decision |
+| <kbd>[</kbd> <kbd>]</kbd> | Another pair |
+| <kbd>F</kbd> | Fragment, whole frame, whole page |
+| <kbd>V</kbd> | Side by side, overlay, swipe |
+| <kbd>S</kbd> | Left and right or top and bottom |
+| <kbd>H</kbd> | Hide or show the outlines |
+| <kbd>+</kbd> <kbd>−</kbd> | Zoom in and out |
+| <kbd>⇧</kbd> <kbd>1</kbd>, <kbd>⇧</kbd> <kbd>0</kbd> | Fit to window, 100% |
+| <kbd>⌘</kbd> | Zoom with the wheel or a pinch |
+| <kbd>Space</kbd> | Hide the mockup in overlay while held |
+| <kbd>T</kbd> | Tasks for your tracker |
+| <kbd>L</kbd> <kbd>I</kbd> | Hide the list or the inspector |
+| <kbd>?</kbd> | All keys |
+
+On Windows and Linux, use <kbd>Ctrl</kbd> instead of <kbd>⌘</kbd>.
+
+## Privacy
+
+- **The page's address goes to the capture service.** Specsure's capture service opens the page, and a prototype given by its address, in its own browser, sends back a picture of it and the layout of its elements, and keeps no copy. Its log notes the site's name, the result of each capture and your IP address, and is deleted after 30 days.
+- **The Figma key stays in your browser.** It goes only to Figma, which sends the frame straight back to your browser.
+- **Files and the comparison stay in the tab.** JSON files are read in the browser, and the comparison runs there too. Checks and decisions are saved in this browser only. There is no account.
+
+## Coming next
+
+- **Sharing a report:** a link that carries the remarks without pictures, and one .html file with the pictures that opens offline, for work under NDA.

@@ -1,0 +1,25 @@
+---
+/** The example Design QA report as a picture for the guide, linked to the live example. */
+import { type Lang, localePath } from '../i18n'
+import { messages } from '../i18n/messages'
+
+interface Props {
+  lang: Lang
+  caption: string
+}
+const { lang, caption } = Astro.props
+---
+
+<figure class="figure">
+  <a class="qa-ex" href={localePath(lang, '/tools/qa/example')}>
+    <img
+      src={lang === 'ru' ? '/qa/example-shot.ru.webp' : '/qa/example-shot.en.webp'}
+      alt={messages[lang].qa.example.alt}
+      width="1440"
+      height="900"
+      loading="lazy"
+      decoding="async"
+    />
+  </a>
+  <figcaption>{caption}</figcaption>
+</figure>

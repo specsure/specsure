@@ -1,6 +1,6 @@
 import type { Finding, When } from '@dsgraph/core'
 import { groupFindings } from '@dsgraph/report'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Lang } from '../i18n'
 import { localePath } from '../i18n'
 import { LangProvider, useLang, useT } from '../i18n/react'
@@ -24,10 +24,12 @@ import type {
 import { readLookupUrl, writeLookupUrl } from '../lib/lookup-url'
 import type { CodeInput, DroppedFile, SideInput, TokenGraph } from '../lib/types'
 import { MAX_FRAGMENT, packFiles, unpackFiles } from '../lib/url'
-import { CodeField } from './CodeField'
+import { CodeField, kindsOf } from './CodeField'
+import { Glyph, type GlyphName } from './Glyph'
 import { GraphView } from './GraphView'
 import { Keys, MOD } from './Results'
 import { SidePicker } from './SidePicker'
+import { Where } from './Where'
 
 const emptyNpm: SideInput = { kind: 'npm', pkg: '', version: '' }
 
@@ -76,6 +78,43 @@ function valueIn<V extends { when: When }>(values: V[], at: Record<string, strin
     }
   }
   return best ?? values[0]
+}
+
+/** `tokens.css · 49 tokens · 1 file · theme: default, dark`: what is open, in one line. */
+function SummaryLine({ summary }: { summary: LookupSummary }) {
+  const l = useT().lookup
+  const d = summary.description
+  return (
+    <>
+      <code>{summary.label}</code>
+      <span className="muted">
+        {' · '}
+        {l.summary(d.tokens, d.files.length)}
+        {' · '}
+        {d.modes.length ? d.modes.map((m) => l.modes(m.name, m.contexts)).join(' · ') : l.noModes}
+        {d.errors ? ` · ${l.errors(d.errors)}` : ''}
+      </span>
+    </>
+  )
+}
+
+/** What a token is made for, in a few words: a component's own, a state, a use, or the palette. */
+function purposeOf(row: IndexRow, l: ReturnType<typeof useT>['lookup']): string | undefined {
+  if (row.layer === 'component') return l.purpose.component
+  if (row.state) return l.overview.forState[row.state] ?? row.state
+  if (row.use) return l.overview.for[row.use]
+  if (row.layer === 'palette') return l.purpose.palette
+  return undefined
+}
+
+/** The mark of a token that is not a colour, by what it holds. */
+const TYPE_GLYPH: Record<string, GlyphName> = {
+  dimension: 'measure',
+  duration: 'clock',
+  shadow: 'layers',
+  typography: 'type',
+  fontFamily: 'type',
+  fontWeight: 'type',
 }
 
 export default function TokenFix({ lang = 'en' }: { lang?: Lang }) {
@@ -136,7 +175,7 @@ function FixFigure({
     const source: SideInput = { kind: 'files', files: LOOKUP_EXAMPLE }
     ask({ kind: 'open', source, include: '' }).then(async (r) => {
       if (!live) return
-      if (!r.ok) return setError(r.error)
+      if (!r.ok) return setError(r.hint === 'load' ? t.inputs.loadHint : r.error)
       if (r.kind !== 'open') return
       setLoaded({ source, include: '', summary: r.summary, index: r.index, graph: r.graph, ms: r.ms })
       const h = await ask({ kind: 'health' })
@@ -145,7 +184,7 @@ function FixFigure({
     return () => {
       live = false
     }
-  }, [ask])
+  }, [ask, t.inputs.loadHint])
   const handed = useMemo<CodeInput | undefined>(
     () => (code ? { kind: 'files', files: code } : undefined),
     [code],
@@ -171,11 +210,20 @@ function FixFigure({
   )
 }
 
+const failedLoad = (id: number): LookupResponse => ({
+  id,
+  ok: false,
+  error: 'Token Fix’s code did not load',
+  hint: 'load',
+})
+
 /** Talks to the lookup worker: one answer per question, matched by id. */
 function useLookup() {
   const worker = useRef<Worker | null>(null)
   const waiting = useRef(new Map<number, (r: LookupResponse) => void>())
   const next = useRef(0)
+  /** The worker's own file didn't load, or the worker broke: questions get that answer at once. */
+  const broken = useRef(false)
   useEffect(() => {
     const w = new Worker(new URL('../lib/lookup-worker.ts', import.meta.url), { type: 'module' })
     w.onmessage = (e: MessageEvent<LookupResponse>) => {
@@ -183,12 +231,18 @@ function useLookup() {
       waiting.current.delete(e.data.id)
       done?.(e.data)
     }
+    w.onerror = () => {
+      broken.current = true
+      for (const [id, done] of waiting.current) done(failedLoad(id))
+      waiting.current.clear()
+    }
     worker.current = w
     return () => w.terminate()
   }, [])
   // biome-ignore lint/suspicious/noExplicitAny: each request kind is sent with its own fields; the union is spread back
   return useCallback((req: any): Promise<LookupResponse> => {
     const id = ++next.current
+    if (broken.current) return Promise.resolve(failedLoad(id))
     return new Promise((resolve) => {
       waiting.current.set(id, resolve)
       worker.current?.postMessage({ ...req, id } as LookupRequest)
@@ -217,6 +271,11 @@ function App() {
   const initial = useRef<{ query: string; token?: string } | null>(null)
   const [tick, setTick] = useState(0)
   const autoOpen = useRef(false)
+  /** With a system open the form folds into one line; Change opens it, a newly opened system folds it again. */
+  const [editing, setEditing] = useState(false)
+  useEffect(() => {
+    if (loaded) setEditing(false)
+  }, [loaded])
 
   const open = useCallback(
     async (s = source, inc = include) => {
@@ -232,7 +291,15 @@ function App() {
       })
       setRunning(false)
       if (!r.ok) {
-        setError(r.hint === 'private' ? `${r.error}. ${t.inputs.privateHint}` : r.error)
+        setError(
+          r.hint === 'private'
+            ? `${r.error}. ${t.inputs.privateHint}`
+            : r.hint === 'load'
+              ? t.inputs.loadHint
+              : r.error,
+        )
+        // The error is written in the form: it must be in view.
+        setEditing(true)
         return
       }
       if (r.kind !== 'open') return
@@ -346,7 +413,25 @@ function App() {
 
   return (
     <div className="token-diff lookup">
+      {loaded && (
+        <div className="window fold">
+          <span className="fold__what">
+            <SummaryLine summary={loaded.summary} />
+          </span>
+          <button
+            type="button"
+            className="button"
+            aria-expanded={editing}
+            aria-controls="fix-inputs"
+            onClick={() => setEditing((o) => !o)}
+          >
+            {editing ? t.inputs.collapse : t.inputs.edit}
+          </button>
+        </div>
+      )}
       <form
+        id="fix-inputs"
+        hidden={!!loaded && !editing}
         className={`window inputs${running ? ' is-loading' : ''}`}
         onSubmit={(e) => {
           e.preventDefault()
@@ -415,6 +500,7 @@ function App() {
           share={canShare ? () => navigator.clipboard.writeText(location.href) : undefined}
           handedCode={handedCode}
           onChecked={(c) => setCheckedRepo(c.kind === 'github' ? c : undefined)}
+          head={false}
         />
       )}
     </div>
@@ -441,12 +527,15 @@ interface BrowserProps {
   initialView?: 'overview' | 'all' | 'code'
   /** `/` and ⌘K jump to this search. Off in the guide's figures, where several share a page. */
   shortcuts?: boolean
+  /** The line saying what is open, above the window; off where the folded form says it. */
+  head?: boolean
 }
 
-/** One shown row: a token, and for a value search, how close it is. */
+/** One shown row: a token, and for a value search, what it is made for and how close it is. */
 interface Shown {
   row: IndexRow
   note?: string
+  purpose?: string | undefined
 }
 
 function Browser({
@@ -464,6 +553,7 @@ function Browser({
   onChecked,
   initialView,
   shortcuts = true,
+  head = true,
 }: BrowserProps) {
   const t = useT()
   const l = t.lookup
@@ -484,7 +574,10 @@ function Browser({
   const setCatalog = (on: boolean) => setView(on ? 'all' : 'overview')
   const [project, setProject] = useState<CodeInput>(handedCode ?? { kind: 'files', files: [] })
   const [githubToken, setGithubToken] = useState('')
+  /** A token opened from the overview, the code or pasted code: the list comes back into sight with it (below). */
+  const reveal = useRef(false)
   const openToken = (id: string) => {
+    reveal.current = true
     setCatalog(true)
     onToken(id)
   }
@@ -554,7 +647,9 @@ function Browser({
     const out: Array<{ key: string; title: string; rows: Shown[] }> = []
     const q = query.trim().toLowerCase()
     if (answer) {
-      const rows: Shown[] = []
+      // Tokens with this very value first, each with what it is made for: that is how to choose among them.
+      const same: Shown[] = []
+      const close: Shown[] = []
       // With an exact match, far values are noise: only the ones people could mistake for it stay.
       const exact = answer.result.groups.some((g) => g.exact)
       const near = (g: (typeof answer.result.groups)[number]) =>
@@ -563,18 +658,24 @@ function Browser({
         for (const tok of g.tokens) {
           const row = byId.get(tok.id)
           if (!row) continue
-          const note = g.exact
-            ? l.exact
-            : answer.result.type === 'color'
-              ? `${deltaWords(g.distance, t)} · ΔE ${g.distance}`
-              : l.pxOff(g.distance, UNIT[answer.result.type])
-          rows.push({ row, note })
+          const purpose = purposeOf(row, l)
+          if (g.exact) same.push({ row, purpose })
+          else
+            close.push({
+              row,
+              purpose,
+              note:
+                answer.result.type === 'color'
+                  ? `${deltaWords(g.distance, t)} · ΔE ${g.distance}`
+                  : l.pxOff(g.distance, UNIT[answer.result.type]),
+            })
         }
-      out.push({
-        key: 'value',
-        title: l.forValue(answer.result.value, answer.property),
-        rows,
-      })
+      const title = l.forValue(answer.result.value, answer.property)
+      if (same.length) out.push({ key: 'value', title: `${title} · ${l.exact}`, rows: same })
+      if (close.length || !same.length)
+        out.push(
+          same.length ? { key: 'near', title: l.near, rows: close } : { key: 'value', title, rows: close },
+        )
     }
     const nq = loose(q.replace(/^var\(|\)$/g, ''))
     const match = (r: IndexRow) => !q || r.id.toLowerCase().includes(q) || loose(r.id).includes(nq)
@@ -596,6 +697,44 @@ function Browser({
 
   const shown = sections.flatMap((s) => (all.has(s.key) ? s.rows : s.rows.slice(0, SECTION_LIMIT)))
   const current = (token && byId.get(token)) || shown[0]?.row
+
+  // The current token stays in sight in the list, also when the list opens on it. A token opened from elsewhere brings
+  // the tool back to the top of the screen, where the overview may have been scrolled far down, and gives the list the
+  // keyboard, so the arrows go on from the token.
+  const box = useRef<HTMLDivElement>(null)
+  const list = useRef<HTMLDivElement>(null)
+  const currentId = current?.id
+  // biome-ignore lint/correctness/useExhaustiveDependencies: runs when the list opens or the current token changes
+  useLayoutEffect(() => {
+    const revealing = reveal.current
+    reveal.current = false
+    const l = list.current
+    if (!l) return
+    const header =
+      Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 0
+    if (revealing) {
+      const top = box.current?.getBoundingClientRect().top ?? 0
+      if (top < header) window.scrollBy({ top: top - header - 16 })
+      l.focus({ preventScroll: true })
+    }
+    const row = currentId ? document.getElementById(`token-${currentId}`) : null
+    if (!row) return
+    // into the middle of the part of the list on the screen: until it sticks under the header, the list runs past the
+    // window's bottom edge. The last tokens can't reach the middle; the page goes on as far as they need.
+    const fit = () => {
+      const a = l.getBoundingClientRect()
+      const top = Math.max(a.top, header)
+      const bottom = Math.min(a.bottom, window.innerHeight)
+      const r = row.getBoundingClientRect()
+      if (r.top < top || r.bottom > bottom) l.scrollTop += r.top - top - (bottom - top - r.height) / 2
+      return row.getBoundingClientRect().bottom - window.innerHeight
+    }
+    const below = fit()
+    if (below > 0) {
+      window.scrollBy({ top: below + 8 })
+      fit()
+    }
+  }, [view, currentId])
 
   const move = (delta: number) => {
     if (!shown.length) return
@@ -631,19 +770,15 @@ function Browser({
 
   return (
     <div className="results">
-      <p className="lookup__head">
-        <code>{summary.label}</code>
-        <span className="muted">
-          {' · '}
-          {l.summary(d.tokens, d.files.length)}
-          {' · '}
-          {d.modes.length ? d.modes.map((m) => l.modes(m.name, m.contexts)).join(' · ') : l.noModes}
-          {d.errors ? ` · ${l.errors(d.errors)}` : ''}
-        </span>
-      </p>
+      {head && (
+        <p className="lookup__head">
+          <SummaryLine summary={summary} />
+        </p>
+      )}
 
       {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow keys for the listbox and the search field inside */}
       <div
+        ref={box}
         className="window"
         onKeyDown={(e) => {
           const target = e.target as HTMLElement
@@ -685,7 +820,7 @@ function Browser({
                 search.current?.focus()
               }}
             >
-              ×
+              <Glyph name="cross" />
             </button>
           )}
           {d.modes.map((m) => (
@@ -810,7 +945,7 @@ function Browser({
           />
         ) : !query.trim() && !catalog ? (
           <div className="lookup__overview">
-            {overview ? <OverviewView overview={overview} findings={findings} onPick={openToken} /> : null}
+            {/* What the tool is for comes first: code written by hand, and the same on tokens. */}
             {demo && (
               <DemoView
                 demo={demo}
@@ -820,6 +955,7 @@ function Browser({
                 }}
               />
             )}
+            {overview ? <OverviewView overview={overview} findings={findings} onPick={openToken} /> : null}
           </div>
         ) : isCode ? (
           snippet && (
@@ -828,7 +964,7 @@ function Browser({
               onCopied={() => flash(l.snippet.copied)}
               onPick={(id) => {
                 onQuery('')
-                onToken(id)
+                openToken(id)
               }}
             />
           )
@@ -842,7 +978,7 @@ function Browser({
               </div>
             )}
             <div className="split">
-              <div className="list" role="listbox" aria-label={l.searchAria} tabIndex={0}>
+              <div ref={list} className="list" role="listbox" aria-label={l.searchAria} tabIndex={0}>
                 {sections.map((s) => (
                   // biome-ignore lint/a11y/useSemanticElements: a group of options inside a listbox, not a form fieldset
                   <div key={s.key} role="group" aria-label={s.title}>
@@ -856,6 +992,7 @@ function Browser({
                         row={x.row}
                         at={at}
                         note={x.note}
+                        purpose={x.purpose}
                         selected={x.row.id === current?.id}
                         onSelect={() => onToken(x.row.id)}
                       />
@@ -1032,6 +1169,11 @@ function ProjectPanel({
   const [running, setRunning] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [p, setP] = useState<ProjectAnswer | null>(null)
+  /** With a result on screen the picker folds into one line, as the form above does. */
+  const [picking, setPicking] = useState(true)
+  /** Every group unfolded or folded at once; null leaves each as the reader left it. */
+  const [all, setAll] = useState<boolean | null>(null)
+  const fold = all === null ? {} : { open: all }
   const ready = value.kind === 'files' ? value.files.length > 0 : !!value.repo
   const run = async () => {
     if (!ready) return
@@ -1046,10 +1188,13 @@ function ProjectPanel({
           ? `${r.error}. ${t.inputs.privateHint}`
           : r.hint === 'reload'
             ? t.inputs.reloadHint
-            : r.error,
+            : r.hint === 'load'
+              ? t.inputs.loadHint
+              : r.error,
       )
     else if (r.kind === 'project') {
       setP(r.project)
+      setPicking(false)
       onChecked(value)
     }
   }
@@ -1066,44 +1211,89 @@ function ProjectPanel({
       ? `${deltaWords(g.deltaE, t)} · ΔE ${g.deltaE}`
       : t.lookup.pxOff(g.distance ?? 0, 'px')
   const share = p?.coverage.share
+  const what =
+    value.kind === 'github'
+      ? `${value.repo}${value.root ? `/${value.root}` : ''}`
+      : value.files.length
+        ? kindsOf(value.files)
+        : ''
+  // The button that unfolds everything heads the column of fold marks: on the line of the first section's title.
+  const first = p?.replace.length
+    ? 'replace'
+    : p?.missing.length
+      ? 'missing'
+      : p?.own.length
+        ? 'own'
+        : 'variables'
+  const groups = p ? p.replace.length + p.missing.length + p.own.length + p.variables.length : 0
+  const toggle = groups > 1 && (
+    <button
+      type="button"
+      className={`unfold-all${all ? ' is-open' : ''}`}
+      aria-pressed={!!all}
+      onClick={() => setAll(!all)}
+    >
+      {all ? t.yourCode.collapseAll : t.yourCode.expandAll}
+      <Glyph name="chevron" className="lookup__chevron" />
+    </button>
+  )
   return (
     <div className="lookup__overview">
       <section className="lookup__block">
-        <p className="muted">{l.lead}</p>
-        <div className="lookup__project">
-          <CodeField
-            value={value}
-            onChange={onChange}
-            error={error ?? undefined}
-            githubToken={githubToken}
-            onGithubToken={onGithubToken}
-          />
-          <div className="lookup__project-actions">
-            <span className="muted small">{running ? l.progress : p ? l.read(p.files) : ''}</span>
-            <button type="button" className="ghost ghost--strong" disabled={!ready || running} onClick={run}>
-              {l.check}
+        {p && !picking ? (
+          <div className="lookup__picked">
+            <span className="lookup__picked-what">
+              <span>{l.tab}</span>
+              <span className="muted">{[l.read(p.files), what].filter(Boolean).join(' · ')}</span>
+            </span>
+            <button type="button" className="button" onClick={() => setPicking(true)}>
+              {t.inputs.edit}
             </button>
           </div>
-        </div>
-      </section>
-      {p && (
-        <>
-          <section className="lookup__block">
-            <div className="lookup__meter">
-              <span className="lookup__meter-label">{l.onTokens}</span>
-              <strong>{share === null || share === undefined ? '—' : `${Math.round(share * 100)}%`}</strong>
-              <span className="lookup__bar">
-                <span style={{ width: `${Math.round((share ?? 0) * 100)}%` }} />
-              </span>
+        ) : (
+          <>
+            <p className="muted">{l.lead}</p>
+            <div className="lookup__project">
+              <CodeField
+                value={value}
+                onChange={onChange}
+                error={error ?? undefined}
+                githubToken={githubToken}
+                onGithubToken={onGithubToken}
+              />
+              <div className="lookup__project-actions">
+                <span className="muted small">{running ? l.progress : p ? l.read(p.files) : ''}</span>
+                <button
+                  type="button"
+                  className={p ? 'button' : 'button button--primary'}
+                  disabled={!ready || running}
+                  onClick={run}
+                >
+                  {l.check}
+                </button>
+              </div>
             </div>
-            <p className="muted">
-              {l.colors(p.coverage.color.fromTokens, p.coverage.color.byHand)} ·{' '}
-              {l.sizes(p.coverage.size.fromTokens, p.coverage.size.byHand)}
-            </p>
+          </>
+        )}
+        {p && (
+          <div className="lookup__result">
+            <div className="lookup__result-main">
+              <div className="lookup__meter">
+                <span className="lookup__meter-label">{l.onTokens}</span>
+                <strong>{share === null || share === undefined ? '—' : `${Math.round(share * 100)}%`}</strong>
+                <span className="lookup__bar">
+                  <span style={{ width: `${Math.round((share ?? 0) * 100)}%` }} />
+                </span>
+              </div>
+              <p className="muted small">
+                {l.colors(p.coverage.color.fromTokens, p.coverage.color.byHand)} ·{' '}
+                {l.sizes(p.coverage.size.fromTokens, p.coverage.size.byHand)}
+              </p>
+            </div>
             {(p.replace.length > 0 || p.missing.length > 0 || p.variables.length > 0 || p.own.length > 0) && (
               <button
                 type="button"
-                className="ghost ghost--strong"
+                className="button button--primary"
                 onClick={async () => {
                   await navigator.clipboard.writeText(agentTask(p, l))
                   onCopied(l.agentCopied)
@@ -1112,20 +1302,27 @@ function ProjectPanel({
                 {l.agent}
               </button>
             )}
-          </section>
+          </div>
+        )}
+      </section>
+      {p && (
+        <>
           {p.replace.length === 0 &&
             p.missing.length === 0 &&
             p.variables.length === 0 &&
             p.own.length === 0 && <div className="empty">{l.clean}</div>}
           {p.replace.length > 0 && (
             <section className="lookup__block">
-              <h3>{l.replaceTitle}</h3>
+              <div className="lookup__top">
+                <h3>{l.replaceTitle}</h3>
+                {first === 'replace' && toggle}
+              </div>
               <p className="muted">{l.replaceLead}</p>
               <ul className="lookup__groups">
                 {p.replace.map((g) => (
                   // The same value and token can come twice, written two ways: rounded-md and var(--radius-md).
                   <li key={`${g.value}${g.token}${g.replacement}`}>
-                    <details>
+                    <details {...fold}>
                       <summary className="row">
                         {g.swatch ? (
                           <span className="icon icon--swatch" aria-hidden="true">
@@ -1133,16 +1330,14 @@ function ProjectPanel({
                           </span>
                         ) : (
                           <span className="icon icon--neutral" aria-hidden="true">
-                            ↔
+                            <Glyph name="swap" />
                           </span>
                         )}
                         <span className="row__title">
                           <span className="muted">{g.value} → </span>
                           {g.replacement}
                         </span>
-                        <span className="row__acc">
-                          <span className="acc-text">{l.places(g.count, g.files)}</span>
-                        </span>
+                        <Where count={g.count} files={g.files} sites={g.sites} />
                       </summary>
                       <p className="lookup__group-note">
                         <button
@@ -1162,23 +1357,26 @@ function ProjectPanel({
           )}
           {p.missing.length > 0 && (
             <section className="lookup__block">
-              <h3>{l.missingTitle}</h3>
+              <div className="lookup__top">
+                <h3>{l.missingTitle}</h3>
+                {first === 'missing' && toggle}
+              </div>
               <p className="muted">{l.missingLead}</p>
               <ul className="lookup__groups">
                 {p.missing.map((g) => (
                   <li key={g.value}>
-                    <details>
+                    <details {...fold}>
                       <summary className="row">
                         <span className="icon icon--warning" aria-hidden="true">
-                          ≈
+                          <Glyph name="approx" />
                         </span>
                         <span className="row__title">{g.value}</span>
-                        <span className="row__acc">
-                          <span className="acc-text">{l.places(g.count, g.files)}</span>
+                        <span className="row__subtitle row__subtitle--text">
+                          {l.nearest} <code>{g.token}</code> · {how(g)}
                         </span>
+                        <Where count={g.count} files={g.files} sites={g.sites} />
                       </summary>
                       <p className="lookup__group-note">
-                        {l.closest(how(g))}{' '}
                         <button
                           type="button"
                           className="inline-link lookup__ref"
@@ -1211,9 +1409,10 @@ function ProjectPanel({
                 <div>
                   <h3>{l.ownTitle}</h3>
                 </div>
+                {first === 'own' && toggle}
                 <button
                   type="button"
-                  className="ghost ghost--strong"
+                  className="button"
                   onClick={async () => {
                     await navigator.clipboard.writeText(translationLayer(p.own, l))
                     onCopied(l.ownLayerCopied)
@@ -1227,7 +1426,7 @@ function ProjectPanel({
               <ul className="lookup__groups">
                 {p.own.map((o) => (
                   <li key={`${o.variable}${o.token}`}>
-                    <details>
+                    <details {...fold}>
                       <summary className="row">
                         {o.swatch ? (
                           <span className="icon icon--swatch" aria-hidden="true">
@@ -1238,17 +1437,17 @@ function ProjectPanel({
                             className={`icon icon--${o.exact ? 'neutral' : 'warning'}`}
                             aria-hidden="true"
                           >
-                            {o.exact ? '↔' : '≈'}
+                            <Glyph name={o.exact ? 'swap' : 'approx'} />
                           </span>
                         )}
                         <span className="row__title">
                           <span className="muted">var({o.variable}) → </span>
                           {o.replacement}
                         </span>
-                        <span className="row__subtitle">{o.exact ? o.value : l.ownNear(how(o))}</span>
-                        <span className="row__acc">
-                          <span className="acc-text">{l.places(o.count, o.files)}</span>
+                        <span className={`row__subtitle${o.exact ? '' : ' row__subtitle--text'}`}>
+                          {o.exact ? o.value : l.ownNear(how(o))}
                         </span>
+                        <Where count={o.count} files={o.files} sites={o.sites} />
                       </summary>
                       <p className="lookup__group-note">
                         <button
@@ -1269,29 +1468,34 @@ function ProjectPanel({
           )}
           {p.variables.length > 0 && (
             <section className="lookup__block">
-              <h3>{l.variablesTitle}</h3>
+              <div className="lookup__top">
+                <h3>{l.variablesTitle}</h3>
+                {first === 'variables' && toggle}
+              </div>
               <ul className="lookup__groups">
                 {p.variables.map((v) => (
                   <li key={v.kind + v.name}>
-                    <details>
+                    <details {...fold}>
                       <summary className="row">
                         <span
                           className={`icon icon--${v.kind === 'unknown' ? 'danger' : 'warning'}`}
                           aria-hidden="true"
                         >
-                          {v.kind === 'unknown' ? '?' : '!'}
+                          <Glyph name={v.kind === 'unknown' ? 'question' : 'alert'} />
                         </span>
                         <span className="row__title">{v.name}</span>
-                        <span className="row__subtitle">
+                        <span className="row__subtitle row__subtitle--text">
                           {v.kind === 'unknown'
                             ? v.suggestion
                               ? l.typo(v.suggestion)
                               : l.unknown
                             : l.deprecated(v.replacement)}
                         </span>
-                        <span className="row__acc">
-                          <span className="acc-text">{v.count}</span>
-                        </span>
+                        <Where
+                          count={v.count}
+                          files={new Set(v.sites.map((x) => x.file)).size}
+                          sites={v.sites}
+                        />
                       </summary>
                       <Sites sites={v.sites} total={v.count} />
                     </details>
@@ -1328,7 +1532,9 @@ function ImproveView({ findings, onPick }: { findings: Finding[]; onPick: (id: s
                 className={`icon icon--${g.severity === 'error' ? 'danger' : g.severity}`}
                 aria-hidden="true"
               >
-                {g.severity === 'error' ? '×' : g.severity === 'warning' ? '!' : 'i'}
+                <Glyph
+                  name={g.severity === 'error' ? 'cross' : g.severity === 'warning' ? 'alert' : 'info'}
+                />
               </span>
               <div>
                 <p className="lookup__improve-title">
@@ -1377,7 +1583,7 @@ function Proposal({
       <p className="muted small">{l.suggestNote}</p>
       <button
         type="button"
-        className="ghost"
+        className="button"
         onClick={async () => {
           await navigator.clipboard.writeText(l.proposal(sg.name, value, sg.scale, a, b, places))
           onCopied(l.proposalCopied)
@@ -1398,7 +1604,8 @@ function TokenChip({ token, onPick }: { token: OverviewToken; onPick: (id: strin
   )
 }
 
-function UseCard({
+/** One line of the overview: what the tokens are (a layer, a use, a state) on the left, the tokens on the right. */
+function UseRow({
   title,
   total,
   tokens,
@@ -1413,18 +1620,20 @@ function UseCard({
 }) {
   const l = useT().lookup.overview
   return (
-    <div className="lookup__use">
-      <h4>
-        {title} <span className="count">{total}</span>
-      </h4>
-      {note && <p className="muted small">{note}</p>}
+    <li className="lookup__use">
+      <div className="lookup__use-name">
+        <h4>
+          {title} <span className="count">{total}</span>
+        </h4>
+        {note && <p className="muted small">{note}</p>}
+      </div>
       <div className="lookup__chips">
         {tokens.map((x) => (
           <TokenChip key={x.id} token={x} onPick={onPick} />
         ))}
         {total > tokens.length && <span className="muted small">{l.more(total - tokens.length)}</span>}
       </div>
-    </div>
+    </li>
   )
 }
 
@@ -1438,9 +1647,9 @@ function LayersView({ layers: x, onPick }: { layers: Overview['layers']; onPick:
     <section className="lookup__block">
       <h3>{l.layersTitle}</h3>
       <p className="muted">{single ? l.layersSingle : l.layersLead[x.by]}</p>
-      <div className="lookup__uses">
+      <ul className="lookup__uses">
         {x.layers.map((y) => (
-          <UseCard
+          <UseRow
             key={y.layer}
             title={l.layer[y.layer]}
             note={l.layerHelp[y.layer]}
@@ -1449,13 +1658,13 @@ function LayersView({ layers: x, onPick }: { layers: Overview['layers']; onPick:
             onPick={onPick}
           />
         ))}
-      </div>
+      </ul>
       {x.crossings.length > 0 && (
         <ul className="lookup__improve">
           {x.crossings.map((c) => (
             <li key={c.kind}>
               <span className="icon icon--info" aria-hidden="true">
-                i
+                <Glyph name="info" />
               </span>
               <div>
                 <p className="lookup__improve-title">
@@ -1553,12 +1762,12 @@ function OverviewView({
         <section className="lookup__block">
           <h3>{l.usesTitle}</h3>
           <p className="muted">{l.usesLead}</p>
-          <div className="lookup__uses">
+          <ul className="lookup__uses">
             {o.uses.map((u) => (
-              <UseCard key={u.use} title={l.uses[u.use]} total={u.total} tokens={u.tokens} onPick={onPick} />
+              <UseRow key={u.use} title={l.uses[u.use]} total={u.total} tokens={u.tokens} onPick={onPick} />
             ))}
             {o.states.map((u) => (
-              <UseCard
+              <UseRow
                 key={u.state}
                 title={states[u.state] ?? u.state}
                 total={u.total}
@@ -1566,22 +1775,23 @@ function OverviewView({
                 onPick={onPick}
               />
             ))}
-          </div>
+          </ul>
         </section>
       )}
       {scales.length > 0 && (
         <section className="lookup__block">
+          <h3>{l.scalesTitle}</h3>
           <p className="muted">
             {betweenNote(
               scales[0]!.rows.map((x) => x.px),
               l,
             )}
           </p>
-          <div className="lookup__uses">
+          <div className="lookup__scales">
             {scales.map((sc) => {
               const max = Math.max(...sc.rows.map((x) => x.px))
               return (
-                <div key={sc.key} className="lookup__use">
+                <div key={sc.key}>
                   <h4>{sc.title}</h4>
                   <ul className="lookup__scale">
                     {sc.rows.map((x) => (
@@ -1615,7 +1825,7 @@ function DemoView({ demo, onUse }: { demo: DemoAnswer; onUse: () => void }) {
           <h3>{l.title}</h3>
           <p className="muted">{l.lead}</p>
         </div>
-        <button type="button" className="ghost ghost--strong" onClick={onUse}>
+        <button type="button" className="button" onClick={onUse}>
           {l.use}
         </button>
       </div>
@@ -1656,7 +1866,7 @@ function SnippetView({
         {l.title}
         <button
           type="button"
-          className="ghost lookup__snippet-copy"
+          className="button button--primary lookup__snippet-copy"
           onClick={async () => {
             await navigator.clipboard.writeText(snippet.output)
             onCopied()
@@ -1674,11 +1884,14 @@ function SnippetView({
           .map((e) => (
             <li key={`${e.line}${e.from}${e.token}`} className="row">
               <span className={`icon icon--${e.applied ? 'success' : 'warning'}`} aria-hidden="true">
-                {e.applied ? '✓' : '≈'}
+                <Glyph name={e.applied ? 'check' : 'approx'} />
               </span>
               <span className="row__title">
                 <span className="muted">{e.from} → </span>
-                {e.to}
+                {/* The replacement opens its token: the name is not repeated beside it. */}
+                <button type="button" className="inline-link lookup__ref" onClick={() => onPick(e.token)}>
+                  {e.to}
+                </button>
               </span>
               <span className="row__acc">
                 {e.exact && !e.applied && <span className="acc-text">{l.manual}</span>}
@@ -1691,9 +1904,6 @@ function SnippetView({
                     )}
                   </span>
                 )}
-                <button type="button" className="ghost" onClick={() => onPick(e.token)}>
-                  {e.token}
-                </button>
                 <span className="acc-text">{l.line(e.line)}</span>
               </span>
             </li>
@@ -1708,12 +1918,15 @@ function TokenRowView({
   row,
   at,
   note,
+  purpose,
   selected,
   onSelect,
 }: {
   row: IndexRow
   at: Record<string, string>
   note?: string | undefined
+  /** What the token is made for, shown where several tokens hold one value. */
+  purpose?: string | undefined
   selected: boolean
   onSelect: () => void
 }) {
@@ -1734,14 +1947,15 @@ function TokenRowView({
         </span>
       ) : (
         <span className="icon icon--neutral" aria-hidden="true">
-          {row.alias ? '↪' : '·'}
+          <Glyph name={row.alias ? 'retarget' : (TYPE_GLYPH[row.type ?? ''] ?? 'dash')} />
         </span>
       )}
       <span className={`row__title${row.deprecated ? ' is-deprecated' : ''}`}>{row.id}</span>
       <span className="row__subtitle">{v?.text}</span>
-      {note && (
+      {(purpose || note) && (
         <span className="row__acc">
-          <span className="acc-text">{note}</span>
+          {purpose && <span className="acc-text row__purpose">{purpose}</span>}
+          {note && <span className="acc-text">{note}</span>}
         </span>
       )}
     </div>
@@ -1803,7 +2017,7 @@ function TokenCardView({
         <p className="verdict__note verdict__note--warning">{c.deprecated(deprecated.replacement)}</p>
       )}
       {value?.swatch && (
-        <div className="previews">
+        <div className="previews previews--single">
           <figure className="preview">
             <div className="preview__swatch" style={{ background: value.swatch }} />
             <figcaption>
@@ -1813,10 +2027,10 @@ function TokenCardView({
         </div>
       )}
       <div className="lookup__copy">
-        <button type="button" className="ghost" onClick={() => copy(`var(${row.css})`)}>
+        <button type="button" className="button" onClick={() => copy(`var(${row.css})`)}>
           {c.copyCss}
         </button>
-        <button type="button" className="ghost" onClick={() => copy(`{${row.id}}`)}>
+        <button type="button" className="button" onClick={() => copy(`{${row.id}}`)}>
           {c.copyRef}
         </button>
       </div>
@@ -1892,7 +2106,7 @@ function TokenCardView({
           ) && (
             <>
               <p className="graph-hint">{c.graphHint}</p>
-              <GraphView id={id} graph={graph} context={at} changed={NO_CHANGES} onPick={onPick} />
+              <GraphView id={id} graph={graph} context={at} changed={NO_CHANGES} onPick={onPick} calm />
             </>
           )}
         </section>

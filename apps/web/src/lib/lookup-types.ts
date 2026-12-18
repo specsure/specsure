@@ -14,6 +14,11 @@ export interface IndexRow {
   /** Its custom property in CSS, `--color-accent`. */
   css: string
   values: Array<{ when: When; text: string; swatch?: string }>
+  /** What a colour is made for, read from its name; a search by value shows it beside each candidate. */
+  use?: Exclude<Use, 'shadow'>
+  /** The state it is made for: hover, focus, disabled. */
+  state?: string
+  layer?: InferredLayer
 }
 
 export interface LookupSummary {
@@ -221,4 +226,5 @@ export type LookupResponse =
   | { id: number; ok: true; kind: 'overview'; overview: Overview }
   | { id: number; ok: true; kind: 'project'; project: ProjectAnswer }
   | { id: number; ok: true; kind: 'health'; findings: Finding[] }
-  | { id: number; ok: false; error: string; hint?: 'private' | 'reload' }
+  /** The hints as in a comparison's answer (types.ts). */
+  | { id: number; ok: false; error: string; hint?: 'private' | 'reload' | 'load' }

@@ -5,10 +5,10 @@ const v1 = `:root {
   --color-blue-500: #2563eb;
   --color-blue-600: #1d4ed8;
   --color-gray-50: #f9fafb;
-  --color-gray-900: #111827;
+  --color-navy-900: #111827;
   --color-red-500: #ef4444;
   --color-bg: var(--color-gray-50);
-  --color-text: var(--color-gray-900);
+  --color-text: var(--color-navy-900);
   --color-accent: var(--color-blue-500);
   --color-accent-hover: var(--color-blue-600);
   --color-danger: var(--color-red-500);
@@ -22,7 +22,7 @@ const v1 = `:root {
 }
 
 [data-theme="dark"] {
-  --color-bg: var(--color-gray-900);
+  --color-bg: var(--color-navy-900);
   --color-text: var(--color-gray-50);
   --color-accent: #60a5fa;
 }
@@ -32,10 +32,10 @@ const v2 = `:root {
   --color-blue-500: #3366ff;
   --color-blue-600: #1d4ed8;
   --color-gray-50: #f9fafb;
-  --color-gray-900: #0b0f19;
+  --color-navy-900: #0b0f19;
   --color-red-500: #ef4444;
   --color-bg: var(--color-gray-50);
-  --color-text: var(--color-gray-900);
+  --color-text: var(--color-navy-900);
   --color-accent: var(--color-blue-500);
   --color-accent-hover: var(--color-blue-600);
   --color-critical: var(--color-red-500);
@@ -50,7 +50,7 @@ const v2 = `:root {
 }
 
 [data-theme="dark"] {
-  --color-bg: var(--color-gray-900);
+  --color-bg: var(--color-navy-900);
   --color-text: var(--color-gray-50);
   --color-accent: #7aa2ff;
 }
@@ -59,6 +59,43 @@ const v2 = `:root {
 export const EXAMPLE: { base: DroppedFile[]; head: DroppedFile[] } = {
   base: [{ path: 'tokens.css', text: v1 }],
   head: [{ path: 'tokens.css', text: v2 }],
+}
+
+/**
+ * The second version for the home page's preview: every change of the example except the shadow, whose two values
+ * do not fit a row of the list. The shadow stays as in the first version.
+ */
+const v2Preview = `:root {
+  --color-blue-500: #3366ff;
+  --color-blue-600: #1d4ed8;
+  --color-gray-50: #f9fafb;
+  --color-navy-900: #0b0f19;
+  --color-red-500: #ef4444;
+  --color-bg: var(--color-gray-50);
+  --color-text: var(--color-navy-900);
+  --color-accent: var(--color-blue-500);
+  --color-accent-hover: var(--color-blue-600);
+  --color-critical: var(--color-red-500);
+  --space-small: 8px;
+  --space-md: 16px;
+  --space-lg: 28px;
+  --radius-md: 8px;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.08);
+  --font-body: Inter, system-ui, sans-serif;
+  --duration-fast: 120ms;
+  --duration-slow: 320ms;
+}
+
+[data-theme="dark"] {
+  --color-bg: var(--color-navy-900);
+  --color-text: var(--color-gray-50);
+  --color-accent: #7aa2ff;
+}
+`
+
+export const EXAMPLE_PREVIEW: { base: DroppedFile[]; head: DroppedFile[] } = {
+  base: EXAMPLE.base,
+  head: [{ path: 'tokens.css', text: v2Preview }],
 }
 
 /**

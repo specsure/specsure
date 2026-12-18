@@ -1,6 +1,7 @@
 /** The guide's pages in reading order, by address without the language prefix. Labels are in `messages.site.guide`. */
 export const GUIDE = [
   { path: '/guide', key: 'start' },
+  { path: '/tools/qa/guide', key: 'qa' },
   { path: '/tools/diff/guide', key: 'diff' },
   { path: '/tools/fix/guide', key: 'fix' },
   { path: '/tools/figma', key: 'figma' },

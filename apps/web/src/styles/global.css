@@ -338,6 +338,14 @@ button.ghost:hover {
   background: var(--hover);
   color: var(--ink);
 }
+/* On a raised surface hover takes the next step up, as in the Design QA report's menus; the action bar is a panel. */
+.window button.ghost:hover,
+.next-tool button.ghost:hover {
+  background: var(--active);
+}
+.window .actionbar button.ghost:hover {
+  background: var(--hover);
+}
 button.ghost--strong {
   color: var(--ink);
 }
@@ -422,8 +430,9 @@ button.ghost:disabled {
   background: transparent;
   color: var(--ink);
 }
+/* The chosen one is a raised plate, as in the Design QA report. */
 .seg button.is-on {
-  background: var(--active);
+  background: var(--raised);
   color: var(--ink);
 }
 input.source__input {
@@ -642,7 +651,7 @@ input.accessory {
   outline: none;
 }
 .row:hover {
-  background: color-mix(in srgb, var(--hover) 60%, transparent);
+  background: color-mix(in srgb, var(--active) 60%, transparent);
 }
 .row.is-selected {
   background: var(--active);
@@ -1032,7 +1041,7 @@ input.accessory {
   padding: 3px 8px;
   border: 0;
   border-radius: 999px;
-  background: var(--hover);
+  background: var(--field);
   color: var(--ink);
   cursor: pointer;
 }
@@ -1072,7 +1081,7 @@ input.accessory {
 .lookup__bar {
   height: 6px;
   border-radius: 3px;
-  background: var(--hover);
+  background: var(--field);
 }
 .lookup__bar > span {
   display: block;
@@ -1284,7 +1293,7 @@ input.accessory {
   cursor: pointer;
 }
 .list__more:hover {
-  background: var(--hover);
+  background: var(--active);
   color: var(--ink);
 }
 .finding__hint {
@@ -1334,10 +1343,10 @@ input.accessory {
 }
 .site-nav a.lang-switch__item:hover {
   color: var(--ink);
-  background: var(--hover);
+  background: var(--active);
 }
 .lang-switch__item.is-on {
-  background: var(--active);
+  background: var(--raised);
   color: var(--ink);
 }
 .graph-hint {
@@ -1652,6 +1661,11 @@ button.graph__node:hover {
 .prose a:hover {
   color: var(--accent);
   text-decoration-color: currentColor;
+}
+/* A button dressed as a link stays a link under the pointer: no fill from the generic button:hover. */
+button.inline-link:hover,
+button.inline-link:active {
+  background: transparent;
 }
 .about__foot {
   display: flex;
@@ -2012,114 +2026,314 @@ button.graph__node:hover {
   font: var(--text-body-strong);
 }
 
-/* Home */
+/* Home: the Design QA announcement, then the tools */
 
-.home-head {
-  padding: 96px 0 var(--space-8);
-  max-width: 720px;
+/* The headline is printed twice, as the mockup and as the build, out of register by the drift its
+   captions name. The second print and the marks are decoration; the heading reads once. */
+.promo {
+  --promo-mockup: #3de0f5;
+  --promo-build: #ff4d8d;
+  --promo-pad-x: 44px;
+  --promo-pad-y: 18px;
+  padding: 88px 0 80px;
+  border-bottom: 1px solid var(--line);
+  text-align: center;
 }
-.home-head h1 {
-  font: 600 48px / 52px var(--font-ui);
-  letter-spacing: -0.03em;
-  text-wrap: balance;
+.promo__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--ink-2);
+  font: 500 13px / 18px var(--font-ui);
 }
-.home-head p {
-  max-width: 560px;
-  margin: var(--space-4) 0 0;
+.promo__new {
+  display: inline-flex;
+  align-items: center;
+  height: var(--size-sm);
+  padding: 0 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent);
+  font: 500 12px / 16px var(--font-ui);
+}
+.promo__title {
+  position: relative;
+  display: table;
+  margin: var(--space-2) auto 0;
+  padding: var(--promo-pad-y) var(--promo-pad-x);
+  font: 750 clamp(72px, 7.8vw, 112px) / 1 var(--font-ui);
+  letter-spacing: -0.045em;
+}
+.promo__print {
+  display: block;
+  color: var(--promo-mockup);
+}
+.promo__print--build {
+  position: absolute;
+  top: var(--promo-pad-y);
+  left: var(--promo-pad-x);
+  color: var(--promo-build);
+  letter-spacing: -0.052em;
+  mix-blend-mode: screen;
+  transform: translate(5px, 4px);
+}
+.promo__reg {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border: 1px solid color-mix(in srgb, var(--ink) 50%, transparent);
+  border-radius: 50%;
+}
+.promo__reg::before,
+.promo__reg::after {
+  content: "";
+  position: absolute;
+  background: color-mix(in srgb, var(--ink) 50%, transparent);
+}
+.promo__reg::before {
+  top: -6px;
+  bottom: -6px;
+  left: calc(50% - 0.5px);
+  width: 1px;
+}
+.promo__reg::after {
+  top: calc(50% - 0.5px);
+  right: -6px;
+  left: -6px;
+  height: 1px;
+}
+.promo__reg--start {
+  top: 0;
+  left: 0;
+}
+.promo__reg--end {
+  right: 0;
+  bottom: 0;
+}
+.promo__note {
+  position: absolute;
+  color: var(--ink-2);
+  font: 500 11px / 14px var(--font-mono);
+  letter-spacing: normal;
+  white-space: nowrap;
+}
+.promo__note b {
+  color: var(--ink);
+  font-weight: 500;
+}
+/* A short line points from each caption into the headline. */
+.promo__note::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  width: 56px;
+  height: 1px;
+  background: color-mix(in srgb, var(--ink) 35%, transparent);
+}
+.promo__note--offset {
+  top: 34px;
+  left: calc(100% + 20px);
+}
+.promo__note--offset::before {
+  right: calc(100% + 8px);
+}
+.promo__note--tracking {
+  right: calc(100% + 20px);
+  bottom: 36px;
+}
+.promo__note--tracking::before {
+  left: calc(100% + 8px);
+}
+.promo__lead {
+  max-width: 580px;
+  margin: 28px auto 0;
   color: var(--ink-2);
   font: 400 17px / 26px var(--font-ui);
   text-wrap: pretty;
 }
-.launcher {
-  max-width: 760px;
-  margin-bottom: var(--space-12);
-  /* Padding, not a margin on the first row: a margin would collapse through the window's edge. */
-  padding-top: var(--space-2);
+.promo__mockup,
+.promo__page {
+  font-weight: 500;
 }
-.launcher__row {
+.promo__mockup {
+  color: var(--promo-mockup);
+}
+.promo__page {
+  color: var(--promo-build);
+}
+/* Two buttons of one size: the action filled, the example outlined. */
+.promo__actions {
   display: flex;
-  align-items: center;
+  justify-content: center;
   gap: var(--space-3);
-  margin: 0 var(--space-2);
-  padding: var(--space-3);
-  border-radius: var(--radius-md);
-  color: var(--ink);
+  margin-top: var(--space-8);
 }
-.launcher__row:nth-last-child(2) {
-  margin-bottom: var(--space-2);
-}
-a.launcher__row:hover,
-a.launcher__row:focus-visible {
-  background: var(--active);
-  text-decoration: none;
-  outline: none;
-}
-.launcher__icon {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--radius-md);
-  background: var(--field);
-  box-shadow: inset 0 0 0 1px var(--hairline);
-  color: var(--ink);
-}
-.launcher__text {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.launcher__title {
-  font: 500 15px / 20px var(--font-ui);
-}
-.launcher__sub {
-  color: var(--ink-3);
-  font: var(--text-body);
-}
-.launcher__go {
-  flex: none;
-  width: 20px;
-  color: var(--ink-3);
-  font: var(--text-label);
-  text-align: center;
-}
-.launcher__go {
-  opacity: 0;
-  transition: opacity var(--dur-instant) var(--ease-standard);
-}
-a.launcher__row:hover .launcher__go,
-a.launcher__row:focus-visible .launcher__go {
-  opacity: 1;
-}
-/* The first row is selected until another one is hovered or focused, as in a launcher. */
-.launcher:not(:has(a.launcher__row:hover, a.launcher__row:focus-visible)) .is-default {
-  background: var(--active);
-}
-.launcher:not(:has(a.launcher__row:hover, a.launcher__row:focus-visible)) .is-default .launcher__go {
-  opacity: 1;
-}
-.launcher__primary {
+.promo__button {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  height: var(--size-md);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-sm);
+  height: calc(var(--size-xl) + var(--space-1));
+  padding: 0 var(--space-6);
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
   color: var(--ink);
-  font: var(--text-body-strong);
+  font: 500 15px / 20px var(--font-ui);
+  transition: background var(--dur-instant) var(--ease-standard);
 }
-.launcher__primary:hover {
+.promo__button:hover {
   background: var(--hover);
   text-decoration: none;
+}
+.promo__button span {
+  color: var(--ink-3);
+}
+.promo__button--primary {
+  background: var(--ink);
+  box-shadow: none;
+  color: var(--chrome);
+}
+.promo__button--primary:hover {
+  background: color-mix(in srgb, var(--ink), #fff 60%);
+}
+
+.toolset {
+  padding: 96px 0 72px;
+}
+.toolset__head {
+  max-width: 720px;
+  margin: 0 auto;
+  text-align: center;
+}
+.toolset__head h1 {
+  font: var(--text-display);
+  letter-spacing: var(--tracking-display);
+  text-wrap: pretty;
+}
+.toolset__head p {
+  max-width: 520px;
+  margin: var(--space-4) auto 0;
+  color: var(--ink-2);
+  font: 400 17px / 26px var(--font-ui);
+  text-wrap: pretty;
+}
+/* The Russian lead runs longer; at this width it breaks after the colon, where the English does. */
+.toolset__head p:lang(ru) {
+  max-width: 640px;
+}
+.toolset__list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-8) 40px;
+  margin: 64px 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* Each tool: its mark beside the name, the text, a link at the foot; the links stand level across the row. */
+.toolset__item {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--space-2);
+}
+.toolset__name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--ink);
+  font: 500 15px / 20px var(--font-ui);
+}
+.toolset__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--ink);
+}
+.toolset__text {
+  margin: 0;
+  color: var(--ink-3);
+  font: 400 13px / 20px var(--font-ui);
+  text-wrap: pretty;
+}
+.toolset__go {
+  display: inline-flex;
+  gap: var(--space-1);
+  justify-self: start;
+  margin-top: var(--space-2);
+  color: var(--ink);
+  font: var(--text-body-strong);
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+.toolset__go:hover {
+  color: var(--accent);
+  text-decoration-color: currentColor;
+}
+.toolset__license span {
+  color: var(--ink-3);
+  transition: color var(--dur-instant) var(--ease-standard);
+}
+.toolset__engine:hover .toolset__license span {
+  color: var(--ink);
+}
+/* The engine the four tools run on, as a line under them. */
+.toolset__engine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) 10px;
+  margin-top: 56px;
+  padding-top: 20px;
+  border-top: 1px solid var(--edge);
+  color: var(--ink-3);
+  font: 400 13px / 18px var(--font-ui);
+}
+.toolset__engine:hover {
+  text-decoration: none;
+}
+.toolset__engine-icon {
+  display: grid;
+  color: var(--ink-2);
+}
+.toolset__engine b {
+  color: var(--ink);
+  font-weight: 500;
+}
+.toolset__license {
+  margin-left: auto;
+  color: var(--ink-2);
+}
+
+@media (max-width: 900px) {
+  /* No room at the sides: the captions move under the headline's corners, without their lines. */
+  .promo__note::before {
+    display: none;
+  }
+  .promo__note--offset {
+    top: calc(100% + 6px);
+    right: var(--promo-pad-x);
+    left: auto;
+  }
+  .promo__note--tracking {
+    top: calc(100% + 6px);
+    right: auto;
+    bottom: auto;
+    left: var(--promo-pad-x);
+  }
+  .promo__lead {
+    margin-top: 44px;
+  }
+  .toolset__list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .home-section {
   margin: 0 0 var(--space-12);
   padding-top: var(--space-12);
-  border-top: 1px solid var(--line);
 }
 .home-section__head {
   max-width: 640px;
@@ -2142,6 +2356,9 @@ a.launcher__row:focus-visible .launcher__go {
 }
 .home-section .figure {
   margin: 0;
+}
+.home-section .figure .findings:not(:first-child) {
+  margin-top: var(--space-4);
 }
 .formats {
   display: grid;
@@ -2302,15 +2519,6 @@ a.launcher__row:focus-visible .launcher__go {
   }
   .site-nav {
     gap: var(--space-3);
-  }
-  .home-head {
-    padding-top: var(--space-12);
-  }
-  .home-head h1 {
-    font: 600 34px / 38px var(--font-ui);
-  }
-  .launcher__sub {
-    font: var(--text-label);
   }
 }
 
@@ -2564,13 +2772,10 @@ a.launcher__row:focus-visible .launcher__go {
   font: 500 14px / 20px var(--font-ui);
 }
 .verdict__code--breaks {
-  color: var(--danger);
-}
-.tag--code {
-  font-family: var(--font-mono);
+  color: var(--ink);
 }
 .affected--code h4.is-danger {
-  color: var(--danger);
+  color: var(--ink);
 }
 .affected--code li {
   display: flex;
@@ -2696,4 +2901,816 @@ a.launcher__row:focus-visible .launcher__go {
 }
 .prose .code-report .code-figure__use {
   color: var(--ink);
+}
+
+/* Design QA: the form of two links (Token Diff's window and rows; the row's name is the page's main word, so it stands
+   apart from the hint inside the field), the checks kept in this browser as pictures, the example report. */
+.qa-form {
+  max-width: 720px;
+}
+.qa-row {
+  display: block;
+  cursor: text;
+}
+.qa-row .source__row {
+  min-height: 38px;
+}
+.qa-form .source__label.qa-cap {
+  width: 88px;
+  color: var(--ink);
+  font: var(--text-body-strong);
+}
+/* One edge for all the form's words, 16 px in from the window's sides: the rows' names, the bar's first button, the
+   hint under the form. The two big rows are low enough for the space above and below their words to be those same
+   16 px. */
+.qa-form .source {
+  padding-right: var(--space-4);
+  padding-left: var(--space-4);
+}
+.qa-form .qa-row {
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+.qa-form .qa-bar {
+  padding-right: var(--space-2);
+  padding-left: var(--space-2);
+}
+/* While a check runs the status is the bar's first word: it stands on the same edge as the button it replaces. */
+.qa-form .qa-bar > .actionbar__status:first-child {
+  padding-left: var(--space-2);
+}
+.qa-form.is-drop {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+/* The button at the end of the mockup row: a plus on a plate, the usual sign for adding a file (Lucide, 20 px, line
+   1.5). Above button.ghost, whose padding would squeeze the icon. The plate stands as far from the window's side as
+   from the row's top and bottom, 9 px. */
+.qa-form .qa-file {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  margin-right: -7px;
+  border-radius: var(--radius-md);
+  background: var(--field);
+  color: var(--ink-2);
+}
+.qa-form .qa-file:hover {
+  background: var(--active);
+  color: var(--ink);
+}
+.qa-file svg {
+  display: block;
+  flex: none;
+  margin: auto;
+}
+.qa-got {
+  flex: none;
+  color: var(--ink-3);
+  font: var(--text-label);
+  white-space: nowrap;
+}
+.qa-err {
+  padding: 0 0 var(--space-2) calc(88px + var(--space-3));
+  overflow: visible;
+  white-space: normal;
+}
+.qa-form .qa-key {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-4) var(--space-3) calc(88px + var(--space-3) + var(--space-4));
+}
+.qa-key input {
+  flex: 1 1 220px;
+}
+.qa-key .qa-small:last-child:not(:only-of-type) {
+  flex-basis: 100%;
+}
+.qa-small {
+  color: var(--ink-3);
+  font: var(--text-label);
+}
+.qa-bar .qa-on svg {
+  color: var(--success);
+}
+/* the check's progress: a line along the top of the action bar that fills step by step */
+.qa-load {
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+}
+.qa-load i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.9s var(--ease-standard);
+}
+.qa-hint {
+  max-width: 720px;
+  margin: var(--space-3) 0 0;
+  padding: 0 var(--space-4);
+}
+.qa-hint a {
+  white-space: nowrap;
+}
+.qa-h {
+  margin: var(--space-12) 0 var(--space-4);
+  font: var(--text-title-s);
+  letter-spacing: -0.01em;
+}
+.qa-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  gap: var(--space-6) var(--space-4);
+}
+.qa-tile {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+  color: var(--ink);
+}
+.qa-tile:hover {
+  text-decoration: none;
+}
+.qa-pic {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  object-position: top;
+  border-radius: var(--radius-md);
+  background: var(--field);
+  box-shadow: 0 0 0 1px var(--edge);
+}
+.qa-tile:hover .qa-pic {
+  box-shadow: 0 0 0 1px var(--ink-3);
+}
+.qa-tile b {
+  display: block;
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qa-tile span span {
+  display: block;
+  color: var(--ink-3);
+  font: var(--text-label);
+}
+.qa-note {
+  margin: var(--space-6) 0 0;
+}
+.qa-stop {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 720px;
+  margin-top: var(--space-8);
+}
+.qa-stop h2 {
+  font: 600 18px / 24px var(--font-ui);
+  letter-spacing: -0.01em;
+}
+.qa-stop p {
+  margin: 0;
+  color: var(--ink-2);
+  line-height: 19px;
+}
+.qa-stop p b {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.qa-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+.qa-pair figure {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+.qa-pair figcaption {
+  color: var(--ink-3);
+  font: var(--text-label);
+}
+.qa-acts {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.qa-ex-head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: var(--space-12) 0 var(--space-4);
+}
+.qa-ex-head .qa-h {
+  margin: 0 0 var(--space-1);
+}
+.qa-ex-head p {
+  max-width: 620px;
+  margin: 0;
+  color: var(--ink-2);
+}
+.qa-ex {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}
+.qa-ex img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.qa-dialog {
+  width: min(420px, calc(100vw - 32px));
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-popover);
+}
+.qa-dialog::backdrop {
+  background: #00000080;
+}
+.qa-dialog__in {
+  display: grid;
+  gap: 14px;
+  padding: var(--space-4) 20px 20px;
+}
+.qa-dialog__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-right: -8px;
+}
+.qa-dialog__head h2 {
+  font: var(--text-title-s);
+  letter-spacing: -0.01em;
+}
+.qa-steps {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 0 0 18px;
+  color: var(--ink-2);
+  line-height: 19px;
+}
+.qa-steps b {
+  color: var(--ink);
+  font-weight: 500;
+}
+@media (max-width: 699px) {
+  .qa-form .source__row {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+  .qa-form .source__label.qa-cap {
+    width: 100%;
+    padding-top: var(--space-2);
+  }
+  .qa-err {
+    padding-left: 0;
+  }
+  .qa-form .qa-key {
+    padding-left: var(--space-4);
+  }
+  .qa-ex-head {
+    flex-direction: column;
+    align-items: start;
+  }
+  .qa-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Token Diff's report. Red says «breaks» and nothing else: the verdict's title, the group of breaking changes, the
+   broken code; counts and the lines about code are plain. */
+.results--diff .tag--danger {
+  color: var(--ink-2);
+}
+/* One scroll: the window grows with what is in it; the list stays in view beside a long detail and scrolls in itself
+   only when it is taller than the screen. */
+.results--diff .split {
+  grid-template-columns: minmax(0, 1fr) clamp(340px, 34%, 400px);
+  align-items: start;
+  max-height: none;
+}
+.results--diff .split .list {
+  container-type: inline-size;
+  /* The page scrolls under the pointer here too: a list with nothing to scroll must not hold the wheel. */
+  overscroll-behavior: auto;
+  position: sticky;
+  top: calc(var(--header-h) + var(--space-2));
+  max-height: calc(100vh - var(--header-h) - var(--space-4));
+  border-right: 0;
+}
+.results--diff .split .detail {
+  min-height: 100%;
+  overflow: visible;
+  border-left: 1px solid var(--line);
+}
+/* A row reads in columns once the list has the room: name, values, theme or references, how it differs, places in
+   the code. The values keep their width first: a pair of colours is never cut. A narrower list drops how it differs
+   (the detail says it); a narrow one keeps the plain row. */
+.row__ctx {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.row__subtitle--text {
+  font: var(--text-label);
+}
+@container (min-width: 560px) {
+  .results--diff .split .row {
+    display: grid;
+    grid-template-columns: 20px 176px minmax(0, 1fr) 100px 60px;
+    width: 100%;
+  }
+  .results--diff .split .row > *,
+  .results--diff .split .row__acc > * {
+    grid-row: 1;
+    min-width: 0;
+  }
+  .results--diff .split .row__title {
+    max-width: none;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .results--diff .split .row__acc {
+    display: contents;
+  }
+  .results--diff .split .row__delta {
+    display: none;
+  }
+  .results--diff .split .row__ctx {
+    grid-column: 4;
+    overflow: hidden;
+  }
+  .results--diff .split .row__ctx > .acc-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .results--diff .split .row__acc > .tag--code {
+    grid-column: 5;
+    justify-self: end;
+  }
+  .results--diff .split .row:not(:has(.row__ctx)) .row__subtitle {
+    grid-column: 3 / 5;
+  }
+}
+@container (min-width: 680px) {
+  .results--diff .split .row {
+    grid-template-columns: 20px 176px minmax(124px, 1fr) 100px 156px 60px;
+  }
+  .results--diff .split .row__delta {
+    display: block;
+    grid-column: 5;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .results--diff .split .row__acc > .tag--code {
+    grid-column: 6;
+  }
+  .results--diff .split .row:not(:has(.row__ctx)):has(.row__delta) .row__subtitle {
+    grid-column: 3 / 5;
+  }
+  .results--diff .split .row:not(:has(.row__ctx)):not(:has(.row__delta)) .row__subtitle {
+    grid-column: 3 / 6;
+  }
+}
+@media (max-width: 899px) {
+  .results--diff .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .results--diff .split .list {
+    position: static;
+    border-bottom: 1px solid var(--line);
+  }
+  .results--diff .split .detail {
+    border-left: 0;
+  }
+}
+/* With a result on screen the form folds into one line: what was compared, and Change. */
+.fold {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  margin-bottom: var(--space-6);
+  padding: 0 var(--space-2) 0 var(--space-4);
+}
+.fold__what {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fold code {
+  color: var(--ink);
+}
+.fold + .inputs:not([hidden]) {
+  margin-bottom: var(--space-6);
+}
+.token-diff .verdict__sources {
+  display: none;
+}
+/* Your code reads in columns: line, what is written, what to write, a note. One grid per section, so the columns
+   are as wide as what stands in them and line up across the files. */
+.code-report__title {
+  font: var(--text-title-s);
+}
+.code-report__section {
+  margin-top: var(--space-3);
+}
+.code-report__heading {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  margin: 0;
+  padding: var(--space-2) var(--space-2) 0;
+  color: var(--ink);
+  font: var(--text-body-strong);
+}
+.code-report__heading--breaks {
+  color: var(--danger);
+}
+.code-report__heading--warn {
+  color: var(--warning);
+}
+.code-report__fold > summary {
+  display: flex;
+  list-style: none;
+  cursor: pointer;
+}
+.code-report__fold > summary::-webkit-details-marker {
+  display: none;
+}
+.code-report__chevron {
+  margin-left: var(--space-2);
+  color: var(--ink-3);
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+.code-report__fold[open] .code-report__chevron {
+  transform: rotate(90deg);
+}
+.code-report__fold > summary:hover .code-report__chevron {
+  color: var(--ink);
+}
+.code-report__lead {
+  padding-top: 2px;
+}
+/* Causes as rows: the list's own rows, each folding out into its places. What breaks stays unfolded and red. */
+.code-report .lookup__groups {
+  padding-top: var(--space-1);
+}
+.code-report .lookup__groups .row__title {
+  max-width: 60%;
+}
+.code-report .lookup__sites {
+  margin-left: 40px;
+}
+.code-report .lookup__sites li {
+  padding: 3px 0;
+}
+.code-report .lookup__sites .code-figure__note {
+  font: var(--text-label);
+}
+.code-report .code-figure__was--broken {
+  text-decoration: none;
+}
+.code-report__lead {
+  padding-top: 2px;
+}
+/* The home page's preview gives the list more of the width, so the values in it stay whole, and the list sets the
+   window's height: the detail scrolls inside it, so neither column stands half empty. */
+@media (min-width: 900px) {
+  .figure--preview .results--diff .split {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .figure--preview .results--diff .split .detail {
+    contain: size;
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+/* Token Diff's report, a visual pass. Words stand in the text face: the code face is for names, values and code. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.icon svg {
+  display: block;
+}
+.results--diff .accessory {
+  font-family: var(--font-ui);
+}
+.token-diff .source__input--small::placeholder {
+  font: var(--text-body);
+}
+/* The search is a field of the window, not its headline. */
+.results--diff .searchbar input[type="search"] {
+  font: 400 14px / 20px var(--font-ui);
+}
+/* An action outside an action bar has a shape: outlined, and filled for the one step forward on the screen. */
+button.button {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+  color: var(--ink);
+}
+button.button:hover {
+  background: var(--active);
+}
+button.button--primary {
+  background: var(--primary);
+  box-shadow: none;
+  color: var(--on-primary);
+}
+button.button--primary:hover {
+  background: color-mix(in srgb, var(--primary), #fff 60%);
+}
+/* The verdict in steps: the title, the counts, why, then the line about the reader's own code on its own. */
+.results--diff .verdict {
+  margin-bottom: var(--space-6);
+}
+.results--diff .verdict__counts,
+.results--diff .verdict__reason {
+  margin-top: var(--space-3);
+}
+.results--diff .verdict__code {
+  margin-top: var(--space-4);
+}
+.verdict__code a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: inherit;
+  text-underline-offset: 3px;
+}
+.verdict__down {
+  flex: none;
+  color: var(--ink-3);
+  transform: rotate(90deg);
+}
+.code-report {
+  scroll-margin-top: calc(var(--header-h) + var(--space-4));
+}
+/* With a result on screen the introduction steps aside, as the form does; the link to the guide stays. */
+.page-head:has(~ astro-island .token-diff > .results) .page-head__lead {
+  display: none;
+}
+/* One colour needs less room than a pair to compare. */
+.previews--single .preview__swatch {
+  height: 48px;
+}
+/* The token in the middle of the graph: a neutral outline, so that red stays with what breaks. */
+.graph--calm .graph__node.is-self {
+  box-shadow: 0 0 0 1.5px var(--ink-2);
+}
+
+/* Token Fix's report, the same pass, and further: the form folds, the overview reads in rows, a search by value says
+   what each token is for, the code tab answers in the row. */
+.lookup .fold {
+  margin-bottom: var(--space-4);
+}
+.lookup .results {
+  margin-top: var(--space-4);
+}
+.lookup .searchbar .accessory {
+  font-family: var(--font-ui);
+}
+.lookup .searchbar__field {
+  padding: 10px 0;
+  font: 400 14px / 20px var(--font-ui);
+}
+.lookup .searchbar__field[rows]:not([rows="1"]) {
+  font: var(--text-code);
+  line-height: 20px;
+}
+/* One scroll, as in Token Diff: the window grows with the token's card, the list stays in view beside it. */
+.lookup .split {
+  align-items: start;
+  max-height: none;
+}
+.lookup .split .list {
+  overscroll-behavior: auto;
+  position: sticky;
+  top: calc(var(--header-h) + var(--space-2));
+  max-height: calc(100vh - var(--header-h) - var(--space-4));
+  border-right: 0;
+}
+.lookup .split .detail {
+  min-height: 100%;
+  overflow: visible;
+  border-left: 1px solid var(--line);
+}
+.row__purpose {
+  color: var(--ink-2);
+}
+.row__title .lookup__ref {
+  color: inherit;
+  font: inherit;
+}
+
+/* The overview: the example on code first, with a line under it; the last block has none. */
+.lookup__overview .lookup__demo {
+  border-bottom: 1px solid var(--line);
+}
+.lookup__overview > .lookup__block:last-child {
+  border-bottom: 0;
+}
+/* Layers, uses and states as rows, like the values above them: what it is on the left, its tokens on the right. */
+.lookup__uses {
+  display: block;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lookup__use {
+  display: grid;
+  grid-template-columns: minmax(160px, 220px) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  padding: var(--space-2) 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.lookup__use-name h4 {
+  margin: 0;
+  padding: 3px 0;
+}
+.lookup__use-name p {
+  margin: 0 0 var(--space-1);
+  text-wrap: pretty;
+}
+.lookup__use .lookup__chips {
+  gap: 2px var(--space-1);
+  margin-left: calc(-1 * var(--space-2));
+}
+.lookup__use .lookup__chip {
+  border-radius: var(--radius-sm);
+  background: transparent;
+}
+.lookup__use .lookup__chip:hover {
+  background: var(--active);
+}
+.lookup__use .lookup__chips > .muted {
+  padding-left: var(--space-2);
+}
+.lookup__scales {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 320px));
+  gap: var(--space-4) var(--space-8);
+}
+.lookup__scales h4 {
+  margin: 0 0 var(--space-2);
+  font: var(--text-body-strong);
+}
+
+/* The code tab: what was read in one line, the share on tokens beside the one action. */
+.lookup__picked {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.lookup__picked-what {
+  display: flex;
+  flex: 1;
+  gap: var(--space-2);
+  min-width: 0;
+  overflow: hidden;
+  font: var(--text-body-strong);
+  white-space: nowrap;
+}
+.lookup__picked-what .muted {
+  overflow: hidden;
+  font: var(--text-body);
+  text-overflow: ellipsis;
+}
+.lookup__result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+  margin-top: var(--space-4);
+}
+.lookup__result-main {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.lookup__result-main p {
+  margin: 2px 0 0;
+}
+.lookup__result .lookup__meter {
+  grid-template-columns: auto auto 160px;
+  gap: var(--space-2);
+  width: fit-content;
+  margin-bottom: 0;
+}
+.lookup__result .lookup__meter strong {
+  font: var(--text-title-s);
+  font-variant-numeric: tabular-nums;
+}
+.lookup__result .lookup__meter .lookup__bar {
+  height: 6px;
+}
+.lookup__meter-label {
+  color: var(--ink-2);
+  font: var(--text-body-strong);
+}
+.lookup__chevron {
+  flex: none;
+  color: var(--ink-3);
+  transition: transform var(--dur-fast) var(--ease-standard);
+}
+.lookup__groups details[open] > summary .lookup__chevron {
+  transform: rotate(90deg);
+}
+.lookup__groups .row__acc {
+  gap: var(--space-2);
+}
+.lookup__groups .row__subtitle code {
+  color: var(--ink);
+}
+.lookup__where {
+  max-width: 280px;
+  overflow: hidden;
+  font: var(--text-code);
+  text-overflow: ellipsis;
+}
+/* Inside the guide the rows of the overview and the places in the code keep the window's look, not the article's
+   list indents and code pills. */
+.prose .lookup__uses {
+  margin: 0;
+  padding-left: 0;
+}
+.prose .lookup__use + .lookup__use {
+  margin-top: 0;
+}
+.prose .lookup__where,
+.prose .lookup__groups .row__subtitle code {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  font: var(--text-code);
+}
+
+/* Unfold every group of Your code at once. The button heads the column of fold marks: it stands on the first
+   heading's line, at the rows' right end, in the same words-and-mark form as a row's own end. */
+.code-report__top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+button.unfold-all {
+  flex: none;
+  gap: var(--space-2);
+  height: 18px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  background: none;
+  color: var(--ink-3);
+  font: var(--text-label);
+}
+button.unfold-all:hover {
+  background: none;
+  color: var(--ink);
+}
+button.unfold-all:hover .lookup__chevron {
+  color: var(--ink);
+}
+button.unfold-all.is-open .lookup__chevron {
+  transform: rotate(90deg);
+}
+
+/* The same button in Token Fix's code tab: on the line of the first section's title. */
+.lookup__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
 }

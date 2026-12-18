@@ -1,7 +1,7 @@
 ---
 layout: ../../../layouts/Doc.astro
 title: Гайд
-description: Для чего нужен каждый инструмент Specsure и как они работают вместе, от переменных Figma до кода на токенах. Token Diff, Token Fix, плагин для Figma, MCP-сервер и CI.
+description: Для чего нужен каждый инструмент Specsure и как они работают вместе, от переменных Figma до кода на токенах. Design QA, Token Diff, Token Fix, плагин для Figma, MCP-сервер и CI.
 path: /guide
 lang: ru
 ---
@@ -14,6 +14,7 @@ Specsure — набор открытых инструментов для диз�
 
 | Инструмент | Зачем |
 |---|---|
+| [Design QA](/ru/tools/qa/guide) | Сравнить макет с живой страницей: где расходятся отступы, шрифты, цвета и размеры |
 | [Token Diff](/ru/tools/diff/guide) | Понять, что изменит и что сломает новая версия токенов и какой номер ей дать |
 | [Token Fix](/ru/tools/fix/guide) | Найти токен для цвета или размера и заменить токенами значения, вписанные в код вручную |
 | [Плагин для Figma](/ru/tools/figma) | Выгрузить переменные и стили из Figma в формате DTCG |
@@ -35,11 +36,14 @@ Specsure — набор открытых инструментов для диз�
 - **JSON токенов старого формата** с `value` и `type`, наборы токенов и файлы тем.
 - **CSS-переменные** с темами в `:root`, `[data-theme]`, `.dark` или `prefers-color-scheme`.
 - **Из любого источника:** перетащенные файлы, папка или .zip, пакет npm, репозиторий на GitHub.
+- **Design QA:** ссылка на фрейм в Figma, адрес прототипа или JSON фрейма из любого плагина для Figma и любая страница, которая открывается без входа. Подробнее в [гайде по Design QA](/ru/tools/qa/guide).
 
 ## Приватность
 
 Всё работает на вашей стороне: во вкладке браузера, в Figma, на CI-раннере или на вашем компьютере. Аккаунт не нужен. Ваши файлы никуда не отправляются. Пакеты и репозитории браузер скачивает сам, напрямую с jsDelivr и GitHub.
 
+Из браузера уходит одно: адрес страницы, которую вы сверяете в Design QA, и адрес прототипа попадают в сервис съёмки Specsure. Сервис открывает страницу, присылает её снимок и копию у себя не хранит. Ключ Figma и файлы макетов остаются в браузере, ключ уходит только в Figma.
+
 ## Открытый код
 
-Инструменты и их движок dsgraph открыты под лицензией MIT: [github.com/specsure/specsure](https://github.com/specsure/specsure). В терминале тот же движок доступен как [CLI](https://github.com/specsure/specsure/tree/main/packages/dsgraph-cli#readme).
+Инструменты и их движок dsgraph открыты под лицензией MIT: [github.com/specsure/specsure](https://github.com/specsure/specsure). В терминале тот же движок доступен как [CLI](https://github.com/specsure/specsure/tree/main/packages/dsgraph-cli#readme). Движок сравнения Design QA закрыт.

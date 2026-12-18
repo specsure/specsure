@@ -1,6 +1,6 @@
 import type { ChangeImpact, Changeset, Finding, Level } from '@dsgraph/core'
 import { formatChangeset, formatSource, groupFindings } from '@dsgraph/report'
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { Messages } from '../i18n/messages'
 import { useT } from '../i18n/react'
 import type { CardData } from '../lib/card'
@@ -19,6 +19,7 @@ import {
 import { CardDialog } from './CardDialog'
 import { ChangeDetail, ChangeRow } from './ChangeList'
 import { CodeReportView } from './CodeReportView'
+import { Glyph } from './Glyph'
 
 export interface Result {
   changeset: Changeset
@@ -44,6 +45,8 @@ interface Props {
   shortcuts?: boolean
   /** What to do next, shown under the verdict: Token Diff points to Token Fix. */
   next?: ReactNode
+  /** The Your code window under the list; off where the page shows the code on its own. */
+  codeReport?: boolean
 }
 
 const QUIET_LIMIT = 20
@@ -70,7 +73,16 @@ export const Keys = ({ keys }: { keys: string[] }) => (
   </span>
 )
 
-export function Results({ result, context, onContext, share, shareNote, shortcuts = true, next }: Props) {
+export function Results({
+  result,
+  context,
+  onContext,
+  share,
+  shareNote,
+  shortcuts = true,
+  next,
+  codeReport = true,
+}: Props) {
   const t = useT()
   const r = t.results
   const cs = result.changeset
@@ -83,6 +95,14 @@ export function Results({ result, context, onContext, share, shareNote, shortcut
   const [card, setCard] = useState(false)
   const [quiet, setQuiet] = useState(false)
   const search = useRef<HTMLInputElement>(null)
+  /** The Your code window, for the verdict's line about the code to lead to. */
+  const codeId = `code-${useId().replace(/[^\w-]/g, '')}`
+  const showCode = !!result.code && codeReport
+  /** Each change with its type, for the Your code window to show a cause as this list shows it. */
+  const byId = useMemo(
+    () => new Map(cs.changes.map((c) => [c.id, { change: c, type: typeOfChange(c, result.types) }])),
+    [cs, result.types],
+  )
 
   const axes = useMemo(() => contextAxes(cs), [cs])
   const v = useMemo(
@@ -223,9 +243,8 @@ export function Results({ result, context, onContext, share, shareNote, shortcut
   ]
 
   return (
-    <div className="results">
-      <Verdict result={result} />
-      {next}
+    <div className="results results--diff">
+      <Verdict result={result} codeId={showCode ? codeId : undefined} />
 
       {/* biome-ignore lint/a11y/noStaticElementInteractions: arrow keys for the listbox and the search field inside */}
       <div
@@ -396,7 +415,12 @@ export function Results({ result, context, onContext, share, shareNote, shortcut
         </footer>
       </div>
 
-      {result.code && <CodeReportView report={result.code} label={result.base.label} />}
+      {result.code && showCode && (
+        <CodeReportView report={result.code} label={result.base.label} id={codeId} changes={byId} />
+      )}
+
+      {/* The next step comes after what it is about: the changes and the places in the code. */}
+      {next}
 
       <Findings findings={result.findings} label={result.head.label} />
 
@@ -406,7 +430,7 @@ export function Results({ result, context, onContext, share, shareNote, shortcut
 }
 
 /** The verdict above the list: sources, release level and counts. */
-export function Verdict({ result }: { result: Result }) {
+export function Verdict({ result, codeId }: { result: Result; codeId?: string | undefined }) {
   const t = useT()
   const cs = result.changeset
   const counts = cs.summary.counts
@@ -446,10 +470,21 @@ export function Verdict({ result }: { result: Result }) {
       {!empty && <p className="verdict__reason">{verdictReason(cs, t)}</p>}
       {result.code && (
         <p className={`verdict__code${result.code.impact.breaks ? ' verdict__code--breaks' : ''}`}>
-          {t.yourCode.summary(
-            result.code.impact.breaks,
-            result.code.impact.looksDifferent,
-            result.code.impact.files.length,
+          {codeId ? (
+            <a href={`#${codeId}`}>
+              {t.yourCode.summary(
+                result.code.impact.breaks,
+                result.code.impact.looksDifferent,
+                result.code.impact.files.length,
+              )}
+              <Glyph name="arrow" className="verdict__down" />
+            </a>
+          ) : (
+            t.yourCode.summary(
+              result.code.impact.breaks,
+              result.code.impact.looksDifferent,
+              result.code.impact.files.length,
+            )
           )}
         </p>
       )}
@@ -494,7 +529,9 @@ export function Findings({ findings, label, open }: { findings: Finding[]; label
                 className={`icon icon--${g.severity === 'error' ? 'danger' : g.severity}`}
                 aria-hidden="true"
               >
-                {g.severity === 'error' ? '×' : g.severity === 'warning' ? '!' : 'i'}
+                <Glyph
+                  name={g.severity === 'error' ? 'cross' : g.severity === 'warning' ? 'alert' : 'info'}
+                />
               </span>
               <span className="row__title row__title--text">{t.checks.titles[g.rule] ?? g.pattern}</span>
               <span className="row__acc">

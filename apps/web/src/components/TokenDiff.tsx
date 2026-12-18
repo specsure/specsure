@@ -34,7 +34,7 @@ function ToFix({ ran, label }: { ran: RunRequest; label: string }) {
         <p className="next-tool__title">{n.title}</p>
         <p className="muted">{n.text(label, !!ran.code)}</p>
       </div>
-      <button type="button" className="ghost ghost--strong" onClick={open}>
+      <button type="button" className="button button--primary" onClick={open}>
         {n.open}
       </button>
     </aside>
@@ -66,6 +66,11 @@ function App() {
   const [context, setContext] = useState<Record<string, string>>({})
   const [running, setRunning] = useState<Stage | 'start' | null>(null)
   const [result, setResult] = useState<Result | null>(null)
+  /** With a result on screen the form folds into one line; Change opens it, a new result folds it again. */
+  const [editing, setEditing] = useState(false)
+  useEffect(() => {
+    if (result) setEditing(false)
+  }, [result])
   const [error, setError] = useState<{ side?: 'base' | 'head' | 'code'; message: string } | null>(null)
   const [fragment, setFragment] = useState<string | null>(null)
   /** The inputs of the comparison on screen; the address is built from these, not from the fields. */
@@ -103,13 +108,16 @@ function App() {
             ? `${r.error}. ${t.inputs.privateHint}`
             : r.hint === 'reload'
               ? t.inputs.reloadHint
-              : r.error
+              : r.hint === 'load'
+                ? t.inputs.loadHint
+                : r.error
         setError(r.side ? { side: r.side, message } : { message })
       }
     }
+    // The worker's own file didn't load (no message then), or it broke.
     w.onerror = (e) => {
       setRunning(null)
-      setError({ message: e.message || t.inputs.failed })
+      setError({ message: e.message || t.inputs.loadHint })
     }
     worker.current = w
     return () => w.terminate()
@@ -241,7 +249,32 @@ function App() {
 
   return (
     <div className="token-diff">
+      {result && (
+        <div className="window fold">
+          <span className="fold__what">
+            <code>{result.base.label}</code>
+            <span className="muted"> → </span>
+            <code>{result.head.label}</code>
+            <span className="muted">
+              {` · ${t.inputs.pair(result.base.tokens, result.head.tokens)}`}
+              {hasCode &&
+                ` · ${code.kind === 'files' ? t.yourCode.read(code.files.length) : `${code.repo}${code.root ? `/${code.root}` : ''}`}`}
+            </span>
+          </span>
+          <button
+            type="button"
+            className="button"
+            aria-expanded={editing}
+            aria-controls="diff-inputs"
+            onClick={() => setEditing((o) => !o)}
+          >
+            {editing ? t.inputs.collapse : t.inputs.edit}
+          </button>
+        </div>
+      )}
       <form
+        id="diff-inputs"
+        hidden={!!result && !editing}
         className={`window inputs${running ? ' is-loading' : ''}`}
         onSubmit={(e) => {
           e.preventDefault()

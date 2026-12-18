@@ -1,7 +1,7 @@
 ---
 layout: ../../layouts/Doc.astro
 title: Guide
-description: What each Specsure tool is for and how they fit together, from Figma variables to the code that uses the tokens. Token Diff, Token Fix, the Figma plugin, the MCP server and CI.
+description: What each Specsure tool is for and how they fit together, from Figma variables to the code that uses the tokens. Design QA, Token Diff, Token Fix, the Figma plugin, the MCP server and CI.
 path: /guide
 ---
 
@@ -13,6 +13,7 @@ Specsure is a set of open tools for design tokens and the code that uses them. T
 
 | Tool | Use it to |
 |---|---|
+| [Design QA](/tools/qa/guide) | Compare a mockup with the live page: where spacing, type, colors and sizes differ |
 | [Token Diff](/tools/diff/guide) | See what a token release changes and breaks, and which version it needs |
 | [Token Fix](/tools/fix/guide) | Find the token for a color or a size, and put the values written by hand in your code on tokens |
 | [Figma plugin](/tools/figma) | Get a Figma file's variables and styles out as DTCG tokens |
@@ -34,11 +35,14 @@ Each step works on its own: Token Diff and Token Fix read token packages and rep
 - **Older token JSON** with `value` and `type`, token sets and theme files.
 - **CSS custom properties**, with themes in `:root`, `[data-theme]`, `.dark` or `prefers-color-scheme`.
 - **From anywhere:** dropped files, a folder or a .zip, an npm package, a GitHub repository.
+- **Design QA:** a link to a Figma frame, a prototype's address or a frame's JSON from any Figma plugin, and any page that opens without signing in. More in the [Design QA guide](/tools/qa/guide).
 
 ## Privacy
 
 Everything runs on your side: in your browser tab, in Figma, on your CI runner or your computer. There is no account. Your files are never uploaded; packages and repositories are fetched by your browser straight from jsDelivr and GitHub.
 
+One thing leaves your browser: the address of the page you check in Design QA, and of a prototype, goes to Specsure's capture service. The service opens the page, sends back a snapshot of it and keeps no copy. The Figma key and the mockup's files stay in your browser, and the key goes only to Figma.
+
 ## Open source
 
-The tools and the engine behind them, dsgraph, are open source under MIT: [github.com/specsure/specsure](https://github.com/specsure/specsure). The same engine runs as a [CLI](https://github.com/specsure/specsure/tree/main/packages/dsgraph-cli#readme) in your terminal.
+The tools and the engine behind them, dsgraph, are open source under MIT: [github.com/specsure/specsure](https://github.com/specsure/specsure). The same engine runs as a [CLI](https://github.com/specsure/specsure/tree/main/packages/dsgraph-cli#readme) in your terminal. Design QA's comparison engine is closed.

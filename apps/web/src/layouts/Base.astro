@@ -20,6 +20,7 @@ const other: Lang = lang === 'en' ? 'ru' : 'en'
 const href = (p: string) => localePath(lang, p)
 // The source is linked from About and the footer.
 const nav = [
+  { href: href('/tools/qa'), label: m.site.nav.qa, current: ['/tools/qa'] },
   { href: href('/tools/diff'), label: m.site.nav.diff, current: ['/tools/diff'] },
   { href: href('/tools/fix'), label: m.site.nav.fix, current: ['/tools/fix'] },
   {
@@ -176,6 +177,15 @@ const DETECT = `(() => {
         })
       about?.addEventListener('click', (e) => {
         if (e.target === about) about.close()
+      })
+      // a link to «О проекте» from elsewhere (the report's menu) is /#about: the window opens, and closing it takes the
+      // mark off the address
+      if (location.hash === '#about') {
+        about?.showModal()
+        about?.focus()
+      }
+      about?.addEventListener('close', () => {
+        if (location.hash === '#about') history.replaceState(null, '', location.pathname + location.search)
       })
       // The switch remembers the choice and keeps the page state (Token Diff keeps it in the address).
       for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-lang-switch]'))

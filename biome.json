@@ -1,7 +1,15 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
   "files": {
-    "includes": ["**", "!**/dist", "!**/node_modules", "!**/*.json", "!**/.astro"]
+    "includes": [
+      "**",
+      "!**/dist",
+      "!**/node_modules",
+      "!**/*.json",
+      "!**/.astro",
+      "!apps/web/src/qa/viewer.html",
+      "!apps/web/public/qa/engine"
+    ]
   },
   "formatter": {
     "indentStyle": "space",

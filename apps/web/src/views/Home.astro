@@ -12,24 +12,42 @@ const { lang } = Astro.props
 const m = messages[lang]
 const h = m.home
 const href = (p: string) => localePath(lang, p)
+const p = h.promo
 
+/** The mark stands for Token Diff; the other tools have line icons in the same stroke. */
+const ICONS = {
+  diff: '<svg width="20" height="20" viewBox="0 0 32 32"><rect x="2" y="5" width="20" height="10.5" rx="5.25" fill="currentColor"/><rect x="10" y="16.5" width="20" height="10.5" rx="5.25" fill="var(--accent-fill)"/></svg>',
+  fix: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>',
+  action:
+    '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="4" r="2"/><circle cx="5" cy="16" r="2"/><circle cx="15" cy="10" r="2"/><path d="M5 6v8M7 4.2c3.6 0 5.6 1.6 6.6 4"/></svg>',
+  mcp: '<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 10h3.5L8 3.5l4 13 2.5-6.5H18"/></svg>',
+  graph:
+    '<svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="5" cy="5.5" r="2"/><circle cx="15" cy="5.5" r="2"/><circle cx="10" cy="15" r="2"/><path d="M6.6 6.9 9 13.2M13.4 6.9 11 13.2M7 5.5h6"/></svg>',
+}
+
+/** The four tools stand in a row, each with a link at its foot; dsgraph, the engine under them, gets the line below. */
 const tools = [
-  { href: href('/tools/diff'), icon: 'diff', title: 'Token Diff', text: h.tools.diff, tag: 'Web' },
-  { href: href('/tools/fix'), icon: 'fix', title: 'Token Fix', text: h.tools.fix, tag: 'Web' },
+  {
+    href: href('/tools/diff'),
+    icon: ICONS.diff,
+    title: 'Token Diff',
+    text: h.tools.diff,
+    go: h.tools.goDiff,
+  },
+  { href: href('/tools/fix'), icon: ICONS.fix, title: 'Token Fix', text: h.tools.fix, go: h.tools.goFix },
   {
     href: 'https://github.com/marketplace/actions/dsgraph-diff',
-    icon: 'action',
+    icon: ICONS.action,
     title: h.tools.actionTitle,
     text: h.tools.action,
-    tag: 'Action',
+    go: h.tools.goAction,
   },
-  { href: href('/tools/mcp'), icon: 'mcp', title: h.tools.mcpTitle, text: h.tools.mcp, tag: 'MCP' },
   {
-    href: 'https://github.com/specsure/specsure',
-    icon: 'graph',
-    title: 'dsgraph',
-    text: h.tools.engine,
-    tag: 'MIT',
+    href: href('/tools/mcp'),
+    icon: ICONS.mcp,
+    title: h.tools.mcpTitle,
+    text: h.tools.mcp,
+    go: h.tools.goMcp,
   },
 ]
 
@@ -89,65 +107,53 @@ const highlight = (code: string) =>
 ---
 
 <Base title={h.title} description={h.description} path="/" lang={lang}>
-  <header class="home-head">
-    <h1>{h.h1}</h1>
-    <p>{h.lead}</p>
-  </header>
+  <section class="promo" aria-labelledby="promo-title">
+    <p class="promo__tag"><span class="promo__new">{p.tag}</span>{p.name}</p>
+    <h2 class="promo__title" id="promo-title">
+      <span class="promo__print">{p.title}</span>
+      <span class="promo__print promo__print--build" aria-hidden="true">{p.title}</span>
+      <span class="promo__reg promo__reg--start" aria-hidden="true"></span>
+      <span class="promo__reg promo__reg--end" aria-hidden="true"></span>
+      <span class="promo__note promo__note--offset" aria-hidden="true">{p.offset} <b>5 × 4 px</b></span>
+      <span class="promo__note promo__note--tracking" aria-hidden="true">{p.tracking} <b>−0.7</b></span>
+    </h2>
+    <p class="promo__lead">{p.lead[0]}<span class="promo__mockup">{p.lead[1]}</span>{p.lead[2]}<span class="promo__page">{p.lead[3]}</span>{p.lead[4]}</p>
+    <div class="promo__actions">
+      <a class="promo__button promo__button--primary" href={href('/tools/qa')}>{p.check}</a>
+      <a class="promo__button" href={href('/tools/qa/example')}>{p.example}<span aria-hidden="true">→</span></a>
+    </div>
+  </section>
 
-  <nav class="window launcher" aria-label="Specsure">
-    {
-      tools.map((t, i) => {
-        return (
-          <a class={`launcher__row${i === 0 ? ' is-default' : ''}`} href={t.href} data-default={i === 0 ? '' : undefined}>
-            <span class="launcher__icon" aria-hidden="true">
-              {t.icon === 'diff' && (
-                <svg width="20" height="20" viewBox="0 0 32 32">
-                  <rect x="2" y="5" width="20" height="10.5" rx="5.25" fill="currentColor" />
-                  <rect x="10" y="16.5" width="20" height="10.5" rx="5.25" fill="var(--accent-fill)" />
-                </svg>
-              )}
-              {t.icon === 'fix' && (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
-                </svg>
-              )}
-              {t.icon === 'mcp' && (
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M4 10h3l2-4 2 8 2-4h3" />
-                </svg>
-              )}
-              {t.icon === 'action' && (
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="6" cy="5" r="2" />
-                  <circle cx="6" cy="15" r="2" />
-                  <circle cx="14" cy="10" r="2" />
-                  <path d="M6 7v6M8 5.5c3 0 4 1.5 4.5 2.7" />
-                </svg>
-              )}
-              {t.icon === 'graph' && (
-                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-                  <circle cx="5" cy="5.5" r="2" />
-                  <circle cx="15" cy="5.5" r="2" />
-                  <circle cx="10" cy="15" r="2" />
-                  <path d="M6.6 6.9 9 13.2M13.4 6.9 11 13.2M7 5.5h6" />
-                </svg>
-              )}
-            </span>
-            <span class="launcher__text">
-              <span class="launcher__title">{t.title}</span>
-              <span class="launcher__sub">{t.text}</span>
-            </span>
-            <span class="tag">{t.tag}</span>
-            <span class="launcher__go" aria-hidden="true">↵</span>
-          </a>
-        )
-      })
-    }
-    <footer class="actionbar">
-      <span class="actionbar__status">{h.status}</span>
-      <a class="launcher__primary" href={href('/tools/diff')}>{h.open} <kbd>↵</kbd></a>
-    </footer>
-  </nav>
+  <section class="toolset" aria-labelledby="tools-title">
+    <header class="toolset__head">
+      <h1 id="tools-title">{h.h1}</h1>
+      <p>{h.lead}</p>
+    </header>
+    <ul class="toolset__list">
+      {
+        tools.map((t) => (
+          <li class="toolset__item">
+            <p class="toolset__name">
+              <span class="toolset__icon" aria-hidden="true" set:html={t.icon} />
+              {t.title}
+            </p>
+            <p class="toolset__text">{t.text}</p>
+            <a class="toolset__go" href={t.href}>
+              {t.go}
+              <span aria-hidden="true">→</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <a class="toolset__engine" href="https://github.com/specsure/specsure">
+      <span class="toolset__engine-icon" aria-hidden="true" set:html={ICONS.graph} />
+      <b>dsgraph</b>
+      <span>{h.tools.engine}</span>
+      <span class="toolset__license">MIT · GitHub <span aria-hidden="true">→</span></span>
+    </a>
+  </section>
+
   <section class="home-section" aria-labelledby="formats">
     <header class="home-section__head">
       <h2 id="formats">{h.formatsTitle}</h2>
@@ -174,7 +180,7 @@ const highlight = (code: string) =>
       <p>{h.liveLead}</p>
       <a class="home-section__link" href={`${href('/tools/diff')}?example`}>{h.liveOpen}</a>
     </header>
-    <LiveFigure client:only="react" name="result" lang={lang} />
+    <LiveFigure client:only="react" name="preview" lang={lang} />
   </section>
 
   <section class="home-section" aria-labelledby="code">
@@ -185,13 +191,4 @@ const highlight = (code: string) =>
     </header>
     <CodeFigure lang={lang} caption={h.codeCaption} />
   </section>
-
-  <script>
-    // ↵ opens Token Diff, as the hint in the action bar says; focused links keep their own Enter.
-    window.addEventListener('keydown', (e) => {
-      const first = document.querySelector<HTMLAnchorElement>('[data-default]')
-      if (first && e.key === 'Enter' && (e.target === document.body || e.target === document.documentElement))
-        location.href = first.href
-    })
-  </script>
 </Base>

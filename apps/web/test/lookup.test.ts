@@ -72,9 +72,9 @@ describe('Token Fix', () => {
       'background bg-accent',
       'border border-accent',
     ])
-    // No exact token: a name for a new one, from the system's own gray ramp.
+    // No exact token: a name for a new one, from the system's own slate ramp.
     const off = await ask({ id: 5, kind: 'find', text: 'background: #e9eef5', context: {} })
-    expect(off.ok && off.kind === 'find' && off.answer?.suggestion?.name).toBe('gray-150')
+    expect(off.ok && off.kind === 'find' && off.answer?.suggestion?.name).toBe('slate-150')
     // The example's layers, read from its references: nothing in the file names them.
     expect(o.layers.by).toBe('references')
     expect(o.layers.layers.map((x) => `${x.layer} ${x.total}`)).toEqual([

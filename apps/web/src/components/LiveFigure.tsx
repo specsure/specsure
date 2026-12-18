@@ -5,7 +5,7 @@ import type { Lang } from '../i18n'
 import { LangProvider, useT } from '../i18n/react'
 import { drawCard } from '../lib/card'
 import { compare } from '../lib/compare'
-import { EXAMPLE, EXAMPLE_APP, LEGACY_EXAMPLE } from '../lib/example'
+import { EXAMPLE, EXAMPLE_APP, EXAMPLE_PREVIEW, LEGACY_EXAMPLE } from '../lib/example'
 import type { RunRequest } from '../lib/types'
 import { colorPairs, LEVELS, typeOfChange, view } from '../lib/view'
 import { ChangeDetail, ChangeRow } from './ChangeList'
@@ -24,6 +24,7 @@ export type FigureName =
   | 'graph'
   | 'inputs'
   | 'result'
+  | 'preview'
   | 'breaking'
   | 'color'
   | 'rename'
@@ -58,6 +59,14 @@ const withApp = () =>
   run('example-app', {
     base: { kind: 'files', files: EXAMPLE.base },
     head: { kind: 'files', files: EXAMPLE.head },
+    include: '',
+    code: { kind: 'files', files: EXAMPLE_APP },
+  })
+/** The home page's preview: fewer changes, with the small app, so every column of the list has something in it. */
+const preview = () =>
+  run('preview-app', {
+    base: { kind: 'files', files: EXAMPLE_PREVIEW.base },
+    head: { kind: 'files', files: EXAMPLE_PREVIEW.head },
     include: '',
     code: { kind: 'files', files: EXAMPLE_APP },
   })
@@ -100,7 +109,13 @@ export default function LiveFigure({
 function Figure({ name, caption }: { name: FigureName; caption?: string | undefined }) {
   const t = useT()
   const { result, error } = useResult(
-    name === 'checks' ? legacy : name === 'inputs' || name === 'code' ? withApp : example,
+    name === 'checks'
+      ? legacy
+      : name === 'inputs' || name === 'code'
+        ? withApp
+        : name === 'preview'
+          ? preview
+          : example,
   )
   let body: ReactNode = <div className="figure__loading">{t.figure.running}</div>
   if (error) body = <div className="figure__loading">{error}</div>
@@ -158,6 +173,8 @@ function Body({ name, result }: { name: FigureName; result: Result }) {
       )
     case 'result':
       return <LiveResult result={result} />
+    case 'preview':
+      return <LiveResult result={result} codeReport={false} />
     case 'graph': {
       if (!result.graph) return null
       const changed = new Map<string, Level>()
@@ -240,9 +257,17 @@ function Body({ name, result }: { name: FigureName; result: Result }) {
   }
 }
 
-function LiveResult({ result }: { result: Result }) {
+function LiveResult({ result, codeReport }: { result: Result; codeReport?: boolean }) {
   const [context, setContext] = useState<Record<string, string>>({})
-  return <Results result={result} context={context} onContext={setContext} shortcuts={false} />
+  return (
+    <Results
+      result={result}
+      context={context}
+      onContext={setContext}
+      shortcuts={false}
+      codeReport={codeReport}
+    />
+  )
 }
 
 function Card({ result }: { result: Result }) {

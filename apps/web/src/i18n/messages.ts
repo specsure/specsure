@@ -22,6 +22,7 @@ const en = {
 
   site: {
     nav: {
+      qa: 'Design QA',
       diff: 'Token Diff',
       fix: 'Token Fix',
       guide: 'Guide',
@@ -33,6 +34,7 @@ const en = {
       aria: 'Guide',
       pages: {
         start: 'Overview',
+        qa: 'Design QA',
         diff: 'Token Diff',
         fix: 'Token Fix',
         figma: 'Figma plugin',
@@ -78,9 +80,28 @@ const en = {
       engine: 'The open engine behind it: DTCG 2025.10, snapshots, diff, rules',
       actionTitle: 'GitHub Action',
       mcpTitle: 'MCP server',
+      goDiff: 'Open Token Diff',
+      goFix: 'Open Token Fix',
+      goAction: 'View in Marketplace',
+      goMcp: 'Set up the server',
     },
-    status: 'Free · No sign-up · Nothing is uploaded',
-    open: 'Open Token Diff',
+    promo: {
+      tag: 'New release',
+      name: 'Design QA',
+      title: 'Spot the drift.',
+      offset: 'offset',
+      tracking: 'tracking',
+      /** Text, the mockup's words, text, the page's words, text: the two are set in the colors of the headline's two prints. */
+      lead: [
+        'Design QA lays your ',
+        'Figma frame',
+        ' over the ',
+        'live page',
+        ' and lists every place the build drifted: spacing, type, color, size.',
+      ],
+      check: 'Check a build',
+      example: 'See an example',
+    },
     formatsTitle: 'Reads your tokens as they are',
     formatsLead:
       'Whatever wrote them, tokens become one graph, so the comparison and the checks work the same for every source. No conversion step and no config for the usual layouts.',
@@ -181,6 +202,11 @@ const en = {
     example: 'Try an example',
     swap: 'Swap',
     compare: 'Compare',
+    /** The compared pair on the folded form: "17 and 18 tokens". */
+    pair: (base: number, head: number) =>
+      `${num('en', base)} and ${count('en', head, { one: 'token', other: 'tokens' })}`,
+    edit: 'Change',
+    collapse: 'Collapse',
     progress: {
       start: 'Starting…',
       reading: 'Reading tokens…',
@@ -190,6 +216,7 @@ const en = {
     failed: 'The comparison failed',
     privateHint: 'If the repository is private, add a GitHub token.',
     reloadHint: 'The site was updated while this page was open. Reload the page to check your code.',
+    loadHint: 'Part of the tool didn’t load. Check your connection and reload the page.',
     shareTooBig: 'These files are too large for a link. Share the Markdown or the changeset JSON instead.',
   },
 
@@ -240,6 +267,10 @@ const en = {
     looksTitle: 'Looks different after the update',
     tokenRemoved: 'token removed',
     renamedTo: (to: string) => `renamed, use ${to}`,
+    through: (via: string) => `through ${via}`,
+    expandAll: 'Expand all',
+    collapseAll: 'Collapse all',
+    also: (tokens: string[]) => `${tokens.join(', ')} changed too`,
     changed: (token: string, via?: string) => (via ? `${token} changed, through ${via}` : `${token} changed`),
     handLead:
       'Values written by hand do not follow the design system when it changes. Replace them with tokens.',
@@ -382,7 +413,7 @@ const en = {
     },
     note: (note: string) => note,
     graphTitle: 'In the graph',
-    graphHint: 'Lines lead from a token to the tokens that take their value from it.',
+    graphHint: 'Above: where the token takes its value from. Below: tokens that use it.',
     through: (n: number) => `Changes ${count('en', n, { one: 'token', other: 'tokens' })} through references`,
     appliesEverywhere: (axes: string[]) =>
       axes.length === 1 ? `every ${axes[0]}` : axes.length ? 'every combination' : 'everywhere',
@@ -577,6 +608,8 @@ const en = {
     forValue: (value: string, property?: string) =>
       property ? `Tokens for ${value} in ${property}` : `Tokens for ${value}`,
     exact: 'exact',
+    near: 'Close values',
+    purpose: { component: 'component', palette: 'palette' },
     pxOff: (n: number, unit = '') => `${num('en', n)}${unit} off`,
     noneOfType: 'No tokens of this type.',
     byName: 'By name',
@@ -613,6 +646,7 @@ const en = {
       uses: { text: 'Text', background: 'Backgrounds', border: 'Borders', shadow: 'Shadows' },
       space: 'Spacing steps',
       radius: 'Radius steps',
+      scalesTitle: 'Spacing and radius scales',
       between: (m: number, a: number, b: number) =>
         `A value between two steps is outside the system: instead of ${num('en', m)}px, take ${num('en', a)}px or ${num('en', b)}px.`,
       betweenPlain: 'A value between two steps is outside the system: take the nearest step.',
@@ -672,6 +706,7 @@ const en = {
       missingLead:
         'Values written by hand with no exact token. Used in many places, they are candidates for new tokens; used once, take the closest one.',
       closest: (how: string) => `closest (${how}):`,
+      nearest: 'closest',
       belongs: (group: string) => `a new token would go in ${group}`,
       suggest: "By the system's own scale, a new token",
       suggestBetween: (a: string, b: string) => `between ${a} and ${b}`,
@@ -794,6 +829,108 @@ const en = {
     copy: 'Copy',
     copied: 'Copied',
   },
+  qaPage: {
+    title: 'Design QA · Specsure',
+    description:
+      'Compare a Figma frame with the live page: the spacing, type, colors and sizes that differ, side by side. Two links, nothing to install.',
+    lead: 'Paste a link to a Figma frame and the page’s address. In half a minute you’ll see where the build parts from the mockup: spacing, type, colors, sizes.',
+    how: 'How it works',
+  },
+
+  qa: {
+    mockup: 'Mockup',
+    page: 'Page',
+    mockupPlaceholder: 'Link to a Figma frame or a prototype',
+    pagePlaceholder: 'Page address',
+    keyPlaceholder: 'Figma access key',
+    keyNote: 'Needed once. It stays in this browser.',
+    keyWhere: 'Where to get it',
+    keyOn: 'The key stays in this browser. Specsure only reads mockups with it.',
+    disconnect: 'Disconnect Figma',
+    connect: 'Connect Figma',
+    connected: 'Figma connected',
+    check: 'Check',
+    cancel: 'Cancel',
+    hint: 'Figma gives a frame’s link: right-click the frame, Copy/Paste as, Copy link to selection. In place of the frame’s link you can paste a prototype’s address, or drop on the form a frame exported to JSON by any Figma plugin. The page and the prototype have to open without signing in.',
+    fileTitle: 'Choose a frame’s JSON from a Figma plugin',
+    fileClear: 'Remove the file',
+    fromFile: 'from the file',
+    frameGot: (name: string, w: number) => `${name}, ${w} px`,
+    steps: {
+      figma: 'Reading the mockup in Figma',
+      proto: (w: number) => `Opening the prototype in a ${w} px window`,
+      page: (w: number) => `Opening the page in a ${w} px window`,
+      compare: 'Looking for differences',
+      report: 'Putting the report together',
+    },
+    errors: {
+      frameEmpty: 'Paste a link to a frame or a prototype’s address.',
+      notFigma: 'It needs a link to a Figma frame or a prototype’s address.',
+      fileBad: 'There’s no Figma frame in this file.',
+      wholeFile:
+        'This links to the whole file. It needs one frame: right-click the frame, Copy link to selection.',
+      pageEmpty: 'Paste the page’s address.',
+      pageBad: 'This doesn’t look like a page address.',
+      local: 'This page opens only on your computer. It needs an address anyone can open.',
+      keyEmpty: 'Paste the key first.',
+      token: 'Figma didn’t accept the key. Check that it was copied whole.',
+      access:
+        'Your key doesn’t open this file. If it’s from the Figma Community, duplicate it to your drafts and paste the copy’s link.',
+      node: 'The file has no such frame. Copy the link again.',
+      render: 'Figma didn’t render the frame. Try again in a minute.',
+      figma: 'Figma didn’t answer. Try again in a minute.',
+      refused: 'This address can’t be opened from outside.',
+      tall: (h: number) =>
+        `The page is taller than ${h.toLocaleString('en-US')} px. Pages this long can’t be captured yet.`,
+      busy: 'Many pages are being captured right now. Try again in a minute.',
+      limit: (min: number) => `You’ve used this hour’s page captures. Try again in ${min} min.`,
+      load: 'The page didn’t open. Check the address.',
+      time: 'The page took too long to open.',
+      server: 'The page capture service didn’t answer. Try again in a minute.',
+      core: 'The comparison failed. Try again.',
+    },
+    stop: {
+      title: 'Looks like two different products',
+      found: (found: number, all: number) =>
+        found === 0
+          ? ['The page has none of the mockup’s ', String(all), ' texts.']
+          : ['The page has ', String(found), ' of the mockup’s ', String(all), ' texts.'],
+      advice:
+        'Check that both links lead to the same screen. If the mockup holds placeholder text, the report can still be opened.',
+      change: 'Change the links',
+      open: 'Open the report',
+    },
+    mine: 'Your checks',
+    mineNote: 'Checks stay in this browser.',
+    frames: (n: number) => `${n.toLocaleString('en-US')} ${n === 1 ? 'frame' : 'frames'}`,
+    add: {
+      note: (name: string) =>
+        `The frame joins “${name}”. Keep the page’s address to compare it with the same page.`,
+      back: 'Back to the report',
+    },
+    today: 'Today',
+    yesterday: 'Yesterday',
+    left: (n: number) => (n === 0 ? 'all reviewed' : `${n.toLocaleString('en-US')} left`),
+    remove: 'Remove',
+    removeLabel: (name: string) => `Remove the check “${name}”`,
+    example: {
+      title: 'Example report',
+      text: 'On the left, the list of differences; in the middle, the mockup and the page side by side; on the right, the numbers and a decision for each item.',
+      open: 'Open the example',
+      alt: 'The Design QA report for the Hydra landing page: the mockup and the page side by side, a heading set in another typeface outlined',
+    },
+    keyDialog: {
+      title: 'Where to get a Figma access key',
+      steps: [
+        ['Open Figma’s settings, the ', 'Security', ' tab.'],
+        ['Under ', 'Personal access tokens', ', click ', 'Generate new token', '.'],
+        ['Leave one scope, ', 'File content: Read only', ', and copy the key.'],
+      ],
+      note: 'The key only reads files; it can’t change anything in Figma.',
+      settings: 'Open Figma settings',
+      close: 'Close',
+    },
+  },
 }
 
 const bumpEn: Record<Level, string> = { major: 'major', minor: 'minor', patch: 'patch', none: 'no' }
@@ -823,6 +960,7 @@ const ru: Messages = {
 
   site: {
     nav: {
+      qa: 'Design QA',
       diff: 'Token Diff',
       fix: 'Token Fix',
       guide: 'Гайд',
@@ -834,6 +972,7 @@ const ru: Messages = {
       aria: 'Гайд',
       pages: {
         start: 'Обзор',
+        qa: 'Design QA',
         diff: 'Token Diff',
         fix: 'Token Fix',
         figma: 'Плагин для Figma',
@@ -879,9 +1018,27 @@ const ru: Messages = {
       engine: 'Открытый движок, на котором всё построено: DTCG 2025.10, снимки, сравнение, правила',
       actionTitle: 'GitHub Action',
       mcpTitle: 'MCP-сервер',
+      goDiff: 'Открыть Token Diff',
+      goFix: 'Открыть Token Fix',
+      goAction: 'Открыть в Marketplace',
+      goMcp: 'Подключить сервер',
     },
-    status: 'Бесплатно · Без регистрации · Без отправки файлов',
-    open: 'Открыть Token Diff',
+    promo: {
+      tag: 'Новый релиз',
+      name: 'Design QA',
+      title: 'Как в макете?',
+      offset: 'сдвиг',
+      tracking: 'межбуквенный',
+      lead: [
+        'Design QA накладывает ',
+        'фрейм из Figma',
+        ' на ',
+        'живую страницу',
+        ' и находит все места, где вёрстка съехала: отступы, шрифт, цвет, размеры.',
+      ],
+      check: 'Проверить вёрстку',
+      example: 'Посмотреть пример',
+    },
     formatsTitle: 'Читает токены как есть',
     formatsLead:
       'Откуда бы ни пришли токены, dsgraph собирает их в один граф, поэтому сравнение и проверки одинаково работают с любым источником. Конвертация не нужна, привычная структура файлов читается без настройки.',
@@ -981,6 +1138,9 @@ const ru: Messages = {
     example: 'Пример',
     swap: 'Поменять местами',
     compare: 'Сравнить',
+    pair: (base: number, head: number) => `${num('ru', base)} и ${count('ru', head, ruToken)}`,
+    edit: 'Изменить',
+    collapse: 'Свернуть',
     progress: {
       start: 'Запуск…',
       reading: 'Чтение токенов…',
@@ -990,6 +1150,7 @@ const ru: Messages = {
     failed: 'Сравнить не удалось',
     privateHint: 'Если репозиторий приватный, добавьте токен GitHub.',
     reloadHint: 'Сайт обновился, пока страница была открыта. Перезагрузите её, чтобы проверить код.',
+    loadHint: 'Часть инструмента не загрузилась. Проверьте соединение и перезагрузите страницу.',
     shareTooBig: 'Файлы слишком большие для ссылки. Поделитесь отчётом в Markdown или JSON с изменениями.',
   },
 
@@ -1042,6 +1203,10 @@ const ru: Messages = {
     looksTitle: 'Будет выглядеть иначе',
     tokenRemoved: 'токен удалён',
     renamedTo: (to: string) => `переименован, используйте ${to}`,
+    through: (via: string) => `через ${via}`,
+    expandAll: 'Раскрыть все',
+    collapseAll: 'Свернуть все',
+    also: (tokens: string[]) => `ещё ${tokens.length > 1 ? 'изменились' : 'изменился'} ${tokens.join(', ')}`,
     changed: (token: string, via?: string) =>
       via ? `изменился ${token}, на который ссылается ${via}` : `изменился ${token}`,
     handLead: 'Значения, вписанные вручную, не меняются вместе с дизайн-системой. Замените их токенами.',
@@ -1190,7 +1355,7 @@ const ru: Messages = {
         ? 'Добавлено несколько токенов с тем же значением и похожими именами, поэтому переименование не засчитано.'
         : note,
     graphTitle: 'В графе',
-    graphHint: 'Линии ведут от токена к токенам, которые берут у него значение.',
+    graphHint: 'Сверху: откуда токен берёт значение. Снизу: токены, которые его используют.',
     through: (n: number) => `Через ссылки меняет ещё ${count('ru', n, ruToken)}`,
     appliesEverywhere: (axes: string[]) => {
       if (axes.length === 1) {
@@ -1437,6 +1602,8 @@ const ru: Messages = {
     forValue: (value: string, property?: string) =>
       property ? `Токены для ${property}: ${value}` : `Токены для ${value}`,
     exact: 'точное совпадение',
+    near: 'Близкие значения',
+    purpose: { component: 'компонент', palette: 'палитра' },
     pxOff: (n: number, unit = '') => `отличается на ${num('ru', n)}${unit === 'ms' ? ' мс' : unit}`,
     noneOfType: 'Токенов этого типа нет.',
     byName: 'По имени',
@@ -1474,6 +1641,7 @@ const ru: Messages = {
       uses: { text: 'Текст', background: 'Фоны', border: 'Рамки', shadow: 'Тени' },
       space: 'Шаги отступов',
       radius: 'Шаги скруглений',
+      scalesTitle: 'Шкалы отступов и скруглений',
       between: (m: number, a: number, b: number) =>
         `Значение между шагами — вне системы: вместо ${num('ru', m)}px возьмите ${num('ru', a)}px или ${num('ru', b)}px.`,
       betweenPlain: 'Значение между шагами — вне системы: берите ближайший шаг.',
@@ -1533,6 +1701,7 @@ const ru: Messages = {
       missingLead:
         'Значения, вписанные вручную, для которых нет точного токена. Значение, которое встречается во многих местах, — кандидат в новый токен. Если оно встречается один раз, возьмите ближайший.',
       closest: (how: string) => `ближайший (${how}):`,
+      nearest: 'ближайший',
       belongs: (group: string) => `новый токен — в группу ${group}`,
       suggest: 'Новый токен по шкале системы',
       suggestBetween: (a: string, b: string) => `между ${a} и ${b}`,
@@ -1650,6 +1819,114 @@ const ru: Messages = {
     status: 'Нужен Node.js 20 или новее. Работает на вашем компьютере и только читает.',
     copy: 'Скопировать',
     copied: 'Скопировано',
+  },
+  qaPage: {
+    title: 'Design QA · Specsure',
+    description:
+      'Сравните фрейм из Figma с готовой страницей: какие отступы, шрифты, цвета и размеры разошлись, рядом на одном экране. Две ссылки, ничего устанавливать не нужно.',
+    lead: 'Вставьте ссылку на фрейм из Figma и адрес страницы. Через полминуты увидите, где вёрстка разошлась с макетом: отступы, шрифты, цвета, размеры.',
+    how: 'Как это работает',
+  },
+
+  qa: {
+    mockup: 'Макет',
+    page: 'Страница',
+    mockupPlaceholder: 'Ссылка на фрейм Figma или прототип',
+    pagePlaceholder: 'Адрес страницы',
+    keyPlaceholder: 'Ключ доступа Figma',
+    keyNote: 'Нужен один раз. Хранится в этом браузере.',
+    keyWhere: 'Где его взять',
+    keyOn: 'Ключ хранится в этом браузере, Specsure с ним только читает макеты.',
+    disconnect: 'Отключить Figma',
+    connect: 'Подключить Figma',
+    connected: 'Figma подключена',
+    check: 'Сверить',
+    cancel: 'Отменить',
+    hint: 'Ссылку на фрейм даёт Figma: правой кнопкой по фрейму, Copy/Paste as, Copy link to selection. Вместо ссылки на фрейм можно вставить адрес прототипа в коде или перетащить на форму JSON фрейма, выгруженный любым плагином для Figma. Страница и прототип должны открываться без входа.',
+    fileTitle: 'Выбрать JSON фрейма из плагина для Figma',
+    fileClear: 'Убрать файл',
+    fromFile: 'из файла',
+    frameGot: (name: string, w: number) => `${name}, ${w} px`,
+    steps: {
+      figma: 'Читаю макет в Figma',
+      proto: (w: number) => `Открываю прототип в окне ${w} px`,
+      page: (w: number) => `Открываю страницу в окне ${w} px`,
+      compare: 'Ищу отличия',
+      report: 'Собираю отчёт',
+    },
+    errors: {
+      frameEmpty: 'Вставьте ссылку на фрейм или адрес прототипа.',
+      notFigma: 'Нужна ссылка на фрейм в Figma или адрес прототипа.',
+      fileBad: 'В этом файле нет фрейма Figma.',
+      wholeFile:
+        'Это ссылка на весь файл. Нужна ссылка на один фрейм: правой кнопкой по фрейму, Copy link to selection.',
+      pageEmpty: 'Вставьте адрес страницы.',
+      pageBad: 'Это не похоже на адрес страницы.',
+      local: 'Эта страница открыта только на вашем компьютере. Нужен адрес, который откроется у любого.',
+      keyEmpty: 'Сначала вставьте ключ.',
+      token: 'Figma не приняла ключ. Проверьте, что он скопирован целиком.',
+      access:
+        'Этот файл вам не открыт. Если он из Figma Community, сначала продублируйте его к себе и вставьте ссылку на копию.',
+      node: 'В файле нет такого фрейма. Скопируйте ссылку заново.',
+      render: 'Figma не отрисовала фрейм. Попробуйте через минуту.',
+      figma: 'Figma не ответила. Попробуйте через минуту.',
+      refused: 'Этот адрес нельзя открыть снаружи.',
+      tall: (h: number) => `Страница длиннее ${h.toLocaleString('ru-RU')} px, такие пока не снимаются.`,
+      busy: 'Сейчас снимается много страниц. Попробуйте через минуту.',
+      limit: (min: number) => `Лимит снимков страниц на этот час исчерпан. Попробуйте через ${min} мин.`,
+      load: 'Страница не открылась. Проверьте адрес.',
+      time: 'Страница открывалась слишком долго.',
+      server: 'Сервис снимков страниц не ответил. Попробуйте через минуту.',
+      core: 'Сверка не удалась. Попробуйте ещё раз.',
+    },
+    stop: {
+      title: 'Похоже, это разные продукты',
+      found: (found: number, all: number) =>
+        found === 0
+          ? ['На странице не нашлось ни одного текста макета из ', String(all), '.']
+          : [
+              `На странице ${found % 10 === 1 && found % 100 !== 11 ? 'нашёлся' : 'нашлись'} `,
+              String(found),
+              ` ${found % 10 === 1 && found % 100 !== 11 ? 'текст' : found % 10 >= 2 && found % 10 <= 4 && !(found % 100 >= 12 && found % 100 <= 14) ? 'текста' : 'текстов'} макета из `,
+              String(all),
+              '.',
+            ],
+      advice:
+        'Проверьте, что обе ссылки ведут на один экран. Если в макете вместо текстов стоят заглушки, отчёт можно открыть.',
+      change: 'Изменить ссылки',
+      open: 'Открыть отчёт',
+    },
+    mine: 'Ваши сверки',
+    mineNote: 'Сверки хранятся в этом браузере.',
+    frames: (n: number) =>
+      `${n.toLocaleString('ru-RU')} ${n % 10 === 1 && n % 100 !== 11 ? 'фрейм' : n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) ? 'фрейма' : 'фреймов'}`,
+    add: {
+      note: (name: string) =>
+        `Фрейм добавится в сверку «${name}». Если оставить адрес, он сверится с той же страницей.`,
+      back: 'Вернуться к отчёту',
+    },
+    today: 'Сегодня',
+    yesterday: 'Вчера',
+    left: (n: number) => (n === 0 ? 'всё разобрано' : `осталось ${n.toLocaleString('ru-RU')}`),
+    remove: 'Удалить',
+    removeLabel: (name: string) => `Удалить сверку «${name}»`,
+    example: {
+      title: 'Пример отчёта',
+      text: 'Слева список расхождений, в центре макет и страница рядом, справа числа и решение по каждому пункту.',
+      open: 'Открыть пример',
+      alt: 'Отчёт Design QA по лендингу Hydra: макет и страница рядом, обведён заголовок, набранный на странице другим шрифтом',
+    },
+    keyDialog: {
+      title: 'Где взять ключ доступа Figma',
+      steps: [
+        ['Откройте настройки Figma, раздел ', 'Security', '.'],
+        ['В блоке ', 'Personal access tokens', ' нажмите ', 'Generate new token', '.'],
+        ['Оставьте один доступ, ', 'File content: Read only', ', и скопируйте ключ.'],
+      ],
+      note: 'Ключ только читает файлы, изменить в Figma он ничего не может.',
+      settings: 'Открыть настройки Figma',
+      close: 'Закрыть',
+    },
   },
 }
 

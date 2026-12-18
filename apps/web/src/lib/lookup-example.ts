@@ -13,38 +13,38 @@ const css = `:root {
   --blue-500: #3b82f6;
   --blue-600: #2563eb;
   --blue-700: #1d4ed8;
-  --gray-0: #ffffff;
-  --gray-50: #f8fafc;
-  --gray-100: #f1f5f9;
-  --gray-200: #e2e8f0;
-  --gray-400: #94a3b8;
-  --gray-500: #64748b;
-  --gray-700: #334155;
-  --gray-800: #1e293b;
-  --gray-900: #0f172a;
+  --slate-0: #ffffff;
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-700: #334155;
+  --slate-800: #1e293b;
+  --slate-900: #0f172a;
   --red-50: #fef2f2;
   --red-600: #dc2626;
 
   /* Semantic: what a value is for. Themes redefine this layer. */
-  --text-default: var(--gray-900);
-  --text-muted: var(--gray-500);
+  --text-default: var(--slate-900);
+  --text-muted: var(--slate-500);
   --text-accent: var(--blue-600);
   --text-danger: var(--red-600);
-  --text-on-accent: var(--gray-0);
+  --text-on-accent: var(--slate-0);
 
   /* The page, and the surfaces raised above it: cards, popovers. */
-  --bg-default: var(--gray-0);
-  --bg-raised: var(--gray-0);
-  --bg-subtle: var(--gray-50);
+  --bg-default: var(--slate-0);
+  --bg-raised: var(--slate-0);
+  --bg-subtle: var(--slate-50);
   --bg-accent: var(--blue-600);
   --bg-accent-hover: var(--blue-700);
   --bg-danger: var(--red-600);
   --bg-danger-subtle: var(--red-50);
-  --bg-hover: var(--gray-100);
-  --bg-disabled: var(--gray-100);
+  --bg-hover: var(--slate-100);
+  --bg-disabled: var(--slate-100);
   --bg-selected: var(--blue-50);
 
-  --border-default: var(--gray-200);
+  --border-default: var(--slate-200);
   --border-accent: var(--blue-600);
   --border-focus: var(--blue-500);
   --border-danger: var(--red-600);
@@ -69,14 +69,14 @@ const css = `:root {
 
 /* The dark theme redefines semantic tokens only, from the same palette. */
 [data-theme="dark"] {
-  --text-default: var(--gray-50);
-  --text-muted: var(--gray-400);
+  --text-default: var(--slate-50);
+  --text-muted: var(--slate-400);
   --text-accent: var(--blue-400);
-  --bg-default: var(--gray-900);
-  --bg-raised: var(--gray-800);
-  --bg-subtle: var(--gray-800);
-  --bg-hover: var(--gray-700);
-  --border-default: var(--gray-700);
+  --bg-default: var(--slate-900);
+  --bg-raised: var(--slate-800);
+  --bg-subtle: var(--slate-800);
+  --bg-hover: var(--slate-700);
+  --border-default: var(--slate-700);
 }
 `
 

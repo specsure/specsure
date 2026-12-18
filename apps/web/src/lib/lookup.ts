@@ -1,5 +1,5 @@
 import { parseValue } from '@dsgraph/adapters'
-import { type DsGraph, inferLayers, type StyleContext } from '@dsgraph/core'
+import { type DsGraph, inferLayers, normalizeName, type StyleContext, vocabularyOf } from '@dsgraph/core'
 import { describeTokens, findToken, formatValue, readToken, stateOf, suggestName } from '@dsgraph/report'
 import { check } from '@dsgraph/rules'
 import { graphOf, labelOf, load } from './compare'
@@ -10,21 +10,38 @@ import { cssColor, isColor } from './view'
 
 const swatchOf = (v: unknown): string | undefined => (isColor(v) ? cssColor(v) : undefined)
 
+const ROLES = ['text', 'background', 'border'] as const
+
 export function indexOf(g: DsGraph): IndexRow[] {
-  return g.tokens().map((t) => ({
-    id: t.id,
-    type: t.type,
-    deprecated: t.deprecated !== null,
-    alias: t.values.some((v) => v.refs.some((r) => !r.property && !r.targetPath)),
-    group: t.id.includes('.') ? t.id.split('.')[0]! : t.id.split('-')[0]!,
-    css: cssName(t),
-    values: t.values.map((v) => {
-      const row: IndexRow['values'][number] = { when: v.when, text: formatValue(t.type, v.value) }
-      const swatch = swatchOf(v.value)
-      if (swatch) row.swatch = swatch
-      return row
-    }),
-  }))
+  const vocabulary = vocabularyOf()
+  const layers = inferLayers(g).tokens
+  return g.tokens().map((t) => {
+    const row: IndexRow = {
+      id: t.id,
+      type: t.type,
+      deprecated: t.deprecated !== null,
+      alias: t.values.some((v) => v.refs.some((r) => !r.property && !r.targetPath)),
+      group: t.id.includes('.') ? t.id.split('.')[0]! : t.id.split('-')[0]!,
+      css: cssName(t),
+      values: t.values.map((v) => {
+        const value: IndexRow['values'][number] = { when: v.when, text: formatValue(t.type, v.value) }
+        const swatch = swatchOf(v.value)
+        if (swatch) value.swatch = swatch
+        return value
+      }),
+    }
+    // What the token is made for, as its name says it: the same reading as the overview's.
+    const words = normalizeName(t.id).split('.')
+    const state = words.map((w) => vocabulary.states.get(w)).find(Boolean)
+    if (state) row.state = state
+    if (t.type === 'color') {
+      const use = ROLES.find((r) => vocabulary.roles[r].test(words.join('.')))
+      if (use) row.use = use
+    }
+    const layer = layers.get(t.id)?.layer
+    if (layer) row.layer = layer
+    return row
+  })
 }
 
 const DECLARATION = /^\s*([a-z-]+)\s*:\s*(.+?)\s*;?\s*$/i

@@ -6,8 +6,8 @@
   "description": "specsure.vercel.app: Token Diff and other design-system tools. Static, everything runs in the browser.",
   "license": "MIT",
   "scripts": {
-    "dev": "npm --prefix ../.. run build && astro dev",
-    "build": "npm --prefix ../.. run build && astro build",
+    "dev": "npm --prefix ../.. run build && node scripts/qa-engine.mjs && astro dev",
+    "build": "npm --prefix ../.. run build && node scripts/qa-engine.mjs && astro build",
     "preview": "astro preview"
   },
   "dependencies": {
@@ -18,8 +18,10 @@
     "@dsgraph/report": "0.9.0",
     "@dsgraph/rules": "0.9.0",
     "@dsgraph/sources": "0.9.0",
+    "@specsure/qa-engine": "0.1.1",
     "@vercel/analytics": "2.0.1",
     "astro": "7.3.8",
+    "lucide-react": "1.52.0",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },

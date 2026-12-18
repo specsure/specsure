@@ -5,21 +5,22 @@ import { useT } from '../i18n/react'
 import { appliesIn, deltaWords, meaningOf } from '../lib/explain'
 import type { TokenGraph } from '../lib/types'
 import { cssColor, isColor, sideValue } from '../lib/view'
+import { Glyph, type GlyphName } from './Glyph'
 import { GraphView } from './GraphView'
 
-const GLYPH: Partial<Record<Change['kind'], string>> = {
-  'token.added': '+',
-  'token.removed': '−',
-  'token.renamed': '→',
-  'token.type-changed': 'T',
-  'token.missing-in-context': '∅',
-  'token.deprecated': '!',
-  'token.alias-retargeted': '↪',
-  'token.notation-changed': '≡',
-  'context.added': '+',
-  'context.removed': '−',
-  'modifier.added': '+',
-  'modifier.removed': '−',
+const GLYPH: Partial<Record<Change['kind'], GlyphName>> = {
+  'token.added': 'plus',
+  'token.removed': 'minus',
+  'token.renamed': 'arrow',
+  'token.type-changed': 'type',
+  'token.missing-in-context': 'none',
+  'token.deprecated': 'alert',
+  'token.alias-retargeted': 'retarget',
+  'token.notation-changed': 'lines',
+  'context.added': 'plus',
+  'context.removed': 'minus',
+  'modifier.added': 'plus',
+  'modifier.removed': 'minus',
 }
 
 const TONE: Partial<Record<Change['kind'], string>> = {
@@ -46,7 +47,8 @@ const summaryValues = (s: unknown): Array<{ when: Record<string, string>; raw: u
 const beforeOf = (c: Change): unknown => (c.kind === 'token.removed' ? summaryValues(c.before)[0] : c.before)
 const afterOf = (c: Change): unknown => (c.kind === 'token.added' ? summaryValues(c.after)[0] : c.after)
 
-function Icon({ c }: { c: Change }) {
+/** The mark before a change: its colours for a colour, a drawn mark of its kind otherwise. */
+export function ChangeIcon({ c }: { c: Change }) {
   const b = sideValue(beforeOf(c))
   const a = sideValue(afterOf(c))
   if (isColor(b) && isColor(a) && c.kind === 'token.value-changed')
@@ -65,13 +67,17 @@ function Icon({ c }: { c: Change }) {
     )
   return (
     <span className={`icon icon--${TONE[c.kind] ?? 'neutral'}`} aria-hidden="true">
-      {GLYPH[c.kind] ?? '≠'}
+      <Glyph name={GLYPH[c.kind] ?? 'differs'} />
     </span>
   )
 }
 
-/** Short text on the right of a row: the new value, or the old one for removals. */
-function subtitle(c: Change, type: string | null, t: Messages): string {
+/** Short text on the right of a row: the new value, or the old one for removals. Words, not values, are `prose`. */
+export function changeSubtitle(
+  c: Change,
+  type: string | null,
+  t: Messages,
+): { text: string; prose?: boolean } {
   const show = (side: unknown) => {
     // An alias that now points elsewhere has only its reference text on each side.
     if (isObj(side) && !('value' in side) && typeof side.raw === 'string') return side.raw
@@ -81,17 +87,22 @@ function subtitle(c: Change, type: string | null, t: Messages): string {
   switch (c.kind) {
     case 'token.value-changed':
     case 'token.alias-retargeted':
-      return `${show(c.before)} → ${show(c.after)}`
+      return { text: `${show(c.before)} → ${show(c.after)}` }
     case 'token.added':
-      return show(afterOf(c))
+      return { text: show(afterOf(c)) }
     case 'token.removed':
-      return c.possibleRenames?.length ? `${t.change.maybe} → ${c.possibleRenames[0]}` : show(beforeOf(c))
+      return c.possibleRenames?.length
+        ? { text: `${t.change.maybe} → ${c.possibleRenames[0]}` }
+        : { text: show(beforeOf(c)) }
     case 'token.type-changed':
-      return `${String(c.before)} → ${String(c.after)}`
+      return { text: `${String(c.before)} → ${String(c.after)}` }
     case 'token.renamed':
-      return c.confidence < 1 ? t.change.renamedSure(Math.round(c.confidence * 100)) : t.change.renamed
+      return {
+        text: c.confidence < 1 ? t.change.renamedSure(Math.round(c.confidence * 100)) : t.change.renamed,
+        prose: true,
+      }
     default:
-      return t.change.kinds[c.kind]
+      return { text: t.change.kinds[c.kind], prose: true }
   }
 }
 
@@ -121,6 +132,8 @@ export function colorWords(c: Change, t: Messages): { text: string; title: strin
 export function ChangeRow({ change: c, type, affected, sites, selected, onSelect }: RowProps) {
   const t = useT()
   const delta = colorWords(c, t)
+  const sub = changeSubtitle(c, type, t)
+  const themes = c.when ? Object.values(c.when) : []
   return (
     <div
       role="option"
@@ -131,7 +144,7 @@ export function ChangeRow({ change: c, type, affected, sites, selected, onSelect
       onClick={onSelect}
       onKeyDown={(e) => e.key === 'Enter' && onSelect()}
     >
-      <Icon c={c} />
+      <ChangeIcon c={c} />
       <span className="row__title">
         {c.kind === 'token.renamed' ? (
           <>
@@ -142,17 +155,26 @@ export function ChangeRow({ change: c, type, affected, sites, selected, onSelect
           c.target
         )}
       </span>
-      <span className="row__subtitle">{subtitle(c, type, t)}</span>
+      <span className={`row__subtitle${sub.prose ? ' row__subtitle--text' : ''}`}>{sub.text}</span>
       <span className="row__acc">
-        {c.when &&
-          Object.values(c.when).map((v) => (
-            <span key={v} className="tag">
-              {v}
-            </span>
-          ))}
-        {affected > 0 && (
-          <span className="tag" title={t.change.alsoChanges(affected)}>
-            {t.change.viaRefs(affected)}
+        {/* Where it applies and how far it reaches: the theme as a tag, the references in plain words. */}
+        {(themes.length > 0 || affected > 0) && (
+          <span className="row__ctx">
+            {themes.map((v) => (
+              <span key={v} className="tag">
+                {v}
+              </span>
+            ))}
+            {affected > 0 && (
+              <span className="acc-text" title={t.change.alsoChanges(affected)}>
+                {t.change.viaRefs(affected)}
+              </span>
+            )}
+          </span>
+        )}
+        {delta && (
+          <span className="acc-text row__delta" title={delta.title}>
+            {delta.text}
           </span>
         )}
         {sites && (
@@ -161,11 +183,6 @@ export function ChangeRow({ change: c, type, affected, sites, selected, onSelect
             title={t.yourCode.rowTitle(sites.sites.length)}
           >
             {t.yourCode.inCodeShort(sites.sites.length)}
-          </span>
-        )}
-        {delta && (
-          <span className="acc-text" title={delta.title}>
-            {delta.text}
           </span>
         )}
       </span>
@@ -254,7 +271,8 @@ export function ChangeDetail({
   const hasValues = before !== undefined || after !== undefined
   const sideGraph = graph && (c.kind === 'token.removed' ? graph.base : graph.head)
   const linked = sideGraph?.refs.some(([from, to]) => from === c.target || to === c.target)
-  const delta = formatDelta(c.delta)
+  // Shadow layers and gradient stops by number mean little to a reader: the two values above say what changed.
+  const delta = formatDelta(c.delta && { ...c.delta, layers: undefined, stops: undefined })
   const meta: Array<[string, React.ReactNode]> = [
     [m.change, t.change.kinds[c.kind]],
     [m.impact, t.level[c.level]],
@@ -296,7 +314,9 @@ export function ChangeDetail({
       <h3 className="detail__title">{c.target}</h3>
       {meaning && <p className="detail__lead">{meaning}</p>}
       {hasValues && (
-        <div className="previews">
+        <div
+          className={`previews${c.kind === 'token.added' || c.kind === 'token.removed' ? ' previews--single' : ''}`}
+        >
           {c.kind !== 'token.added' && <Big type={type} side={before} label={t.change.before} />}
           {c.kind !== 'token.removed' && <Big type={type} side={after} label={t.change.after} />}
         </div>
@@ -331,7 +351,14 @@ export function ChangeDetail({
         <section className="affected">
           <h4>{t.change.graphTitle}</h4>
           <p className="graph-hint">{t.change.graphHint}</p>
-          <GraphView id={c.target} graph={sideGraph} context={context} changed={changed} onPick={onPick} />
+          <GraphView
+            id={c.target}
+            graph={sideGraph}
+            context={context}
+            changed={changed}
+            onPick={onPick}
+            calm
+          />
         </section>
       )}
       {affected.length > 0 && (
