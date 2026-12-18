@@ -7,3 +7,7 @@ coverage/
 *.log
 .astro/
 skills/dist/
+
+# Design QA's engine is closed: apps/web/scripts/qa-engine.mjs copies it here from the @specsure/qa-engine package
+# before dev and build (a local build from internal's qa-engine/web/publish.mjs stays)
+apps/web/public/qa/engine/
