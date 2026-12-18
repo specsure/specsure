@@ -1,0 +1,147 @@
+/* A proposal for the plugin's look, shot for the listing cover only (ui-cover-dark.png). The plugin itself (ui.html)
+   is unchanged; this file goes on top of it when the shot is taken.
+
+   It takes the style the Design QA report arrived at after its seven passes: the report's hover, active and edge
+   colors (the site has them too since 21 Nov), one level of nesting in place of boxes inside boxes, tabs as text
+   with the current one filled, sentence-case labels, secondary text quiet, red only on what is chosen.
+   One text edge: tabs, labels, rows, links and the status all start 16 px from the window's edge. */
+
+html.figma-dark {
+  --hover: #1c1c20;
+  --active: #26262b;
+  --edge: #2a2a2f;
+}
+
+/* Header: the tabs as text, the current one filled; no dot grid behind them. */
+header {
+  height: 40px;
+  padding: 0 6px;
+}
+header::before {
+  display: none;
+}
+.tabs {
+  flex: none;
+  gap: 2px;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.tabs button {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  font: 500 12px / 16px var(--font-ui);
+}
+.tabs button[aria-selected="true"] {
+  background: var(--active);
+  box-shadow: none;
+}
+
+main {
+  padding: 8px;
+}
+
+/* Labels: sentence case, quiet, on the text edge. */
+h3 {
+  margin: 12px 0 6px;
+  padding: 0 8px;
+  color: var(--ink-3);
+  font: 500 12px / 16px var(--font-ui);
+  letter-spacing: 0;
+  text-transform: none;
+}
+h3.first {
+  margin-top: 2px;
+}
+
+/* One level of nesting: the read result and the format choice each sit in one block, as rows sit in the site's
+   windows (raised, a 1 px edge, lines between rows); nothing inside a block is boxed again. */
+.card,
+fieldset.card {
+  border-radius: var(--radius-md);
+  background: var(--raised);
+  box-shadow: 0 0 0 1px var(--edge);
+}
+.row {
+  gap: 10px;
+  min-height: 32px;
+  padding: 0 8px;
+}
+.row__icon {
+  width: 14px;
+  height: 14px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-3);
+}
+.row__count {
+  min-width: 24px;
+  text-align: right;
+}
+/* Modes and style kinds: quiet words, not pills. */
+.tags {
+  gap: 0;
+}
+.tag {
+  height: auto;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-3);
+  font: 400 12px / 16px var(--font-ui);
+}
+.tag:not(:last-child)::after {
+  content: ",";
+  margin-right: 4px;
+}
+
+.choice {
+  gap: 10px;
+  padding: 8px;
+}
+.choice b {
+  color: var(--ink);
+}
+.choice small {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+/* The next step: a label and two links, the arrows quiet. */
+.next {
+  gap: 0;
+  margin-top: 12px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.next__label {
+  margin: 0 0 2px;
+  padding: 0 8px;
+  color: var(--ink-3);
+  font-weight: 500;
+}
+.next a {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--radius-sm);
+}
+.next .arrow {
+  color: var(--ink-3);
+}
+
+details {
+  margin-top: 6px;
+  padding: 0 8px;
+}
+
+footer {
+  height: 44px;
+  padding: 0 8px 0 16px;
+}
