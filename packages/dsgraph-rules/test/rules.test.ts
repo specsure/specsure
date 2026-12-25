@@ -10,6 +10,32 @@ async function graphOf(tree: unknown, layers?: Record<string, { match: string[];
   })
   return DsGraph.from(snapshot)
 }
+/** Tokens shared by every context, plus modifiers: `{ theme: { light: tokens, dark: tokens } }`. */
+async function graphInModes(
+  base: unknown,
+  modifiers: Record<string, Record<string, unknown>>,
+  layers: Record<string, { match: string[] }>,
+) {
+  const doc = (tree: unknown) => [{ file: 't.tokens.json', tree }]
+  const snapshot = await buildSnapshot(
+    {
+      sets: new Map([['base', doc(base)]]),
+      modifiers: new Map(
+        Object.entries(modifiers).map(([name, contexts]) => [
+          name,
+          { contexts: new Map(Object.entries(contexts).map(([c, tree]) => [c, doc(tree)])) },
+        ]),
+      ),
+      order: [
+        { kind: 'set', name: 'base' },
+        ...Object.keys(modifiers).map((name) => ({ kind: 'modifier' as const, name })),
+      ],
+      synthetic: false,
+    },
+    { diagnostics: new DiagnosticBag(), layers },
+  )
+  return DsGraph.from(snapshot)
+}
 const rulesOf = (fs: Array<{ rule: string }>) => fs.map((f) => f.rule)
 
 describe('settings', () => {
@@ -129,6 +155,84 @@ describe('built-in rules', () => {
       ['layer/alias-depth', 'semantic.link'],
       ['layer/allowed-sources', 'core.alias'],
     ])
+  })
+
+  describe('layer/alias-depth across contexts', () => {
+    const layers = { core: { match: ['core.**'] }, semantic: { match: ['semantic.**'] } }
+    const core = {
+      core: { $type: 'color', ink: { $value: srgb(0, 0, 0) }, paper: { $value: srgb(1, 1, 1) } },
+    }
+    const semantic = (refs: Record<string, string>) => ({
+      semantic: {
+        $type: 'color',
+        ...Object.fromEntries(Object.entries(refs).map(([k, to]) => [k, { $value: `{${to}}` }])),
+      },
+    })
+    const depthOf = async (g: DsGraph, max: number) =>
+      (await check(g, { extends: [], rules: { 'layer/alias-depth': ['warning', { max }] } }))
+        .filter((f) => f.rule === 'layer/alias-depth')
+        .map((f) => [f.message, f.evidence])
+
+    it('does not join a link from light with one from dark', async () => {
+      const g = await graphInModes(
+        core,
+        {
+          theme: {
+            light: semantic({ link: 'semantic.brand', brand: 'core.ink', muted: 'core.ink' }),
+            dark: semantic({ link: 'core.paper', brand: 'semantic.muted', muted: 'core.paper' }),
+          },
+        },
+        layers,
+      )
+      expect(await depthOf(g, 1)).toEqual([])
+      expect((await depthOf(g, 0)).map(([message]) => message)).toEqual([
+        '"semantic.brand" goes through 1 semantic alias (max 0)',
+        '"semantic.link" goes through 1 semantic alias (max 0)',
+      ])
+    })
+
+    it('reports a chain that one context has, with that chain', async () => {
+      const g = await graphInModes(
+        core,
+        {
+          theme: {
+            light: semantic({ link: 'core.ink', brand: 'core.ink', muted: 'core.ink' }),
+            dark: semantic({ link: 'semantic.brand', brand: 'semantic.muted', muted: 'core.paper' }),
+          },
+        },
+        layers,
+      )
+      expect(await depthOf(g, 1)).toEqual([
+        [
+          '"semantic.link" goes through 2 semantic aliases (max 1)',
+          {
+            depth: 2,
+            max: 1,
+            chain: ['semantic.link', 'semantic.brand', 'semantic.muted', 'core.paper'],
+            when: { theme: 'dark' },
+          },
+        ],
+      ])
+    })
+
+    it('finds a chain that needs two modifiers at once', async () => {
+      const g = await graphInModes(
+        { ...core, ...semantic({ muted: 'core.ink' }) },
+        {
+          theme: { light: semantic({ link: 'core.ink' }), dark: semantic({ link: 'semantic.brand' }) },
+          product: { one: semantic({ brand: 'core.ink' }), two: semantic({ brand: 'semantic.muted' }) },
+        },
+        layers,
+      )
+      expect((await depthOf(g, 1)).map(([, evidence]) => evidence)).toEqual([
+        {
+          depth: 2,
+          max: 1,
+          chain: ['semantic.link', 'semantic.brand', 'semantic.muted', 'core.ink'],
+          when: { theme: 'dark', product: 'two' },
+        },
+      ])
+    })
   })
 
   it('layer/crossing reports a component past the semantic layer, when turned on', async () => {
