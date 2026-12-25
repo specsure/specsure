@@ -11,6 +11,13 @@ function wholeTargets(graph: DsGraph, id: string): string[] {
   ]
 }
 
+type When = Record<string, string>
+
+/** The context where both conditions hold, or null when they exclude each other (light and dark). */
+function both(a: When, b: When): When | null {
+  return Object.entries(b).every(([k, c]) => a[k] === undefined || a[k] === c) ? { ...a, ...b } : null
+}
+
 export const aliasDepth: Rule = {
   id: 'layer/alias-depth',
   description: 'Tokens of a layer reference tokens of the same layer deeper than allowed.',
@@ -23,24 +30,30 @@ export const aliasDepth: Rule = {
       .map((a) => a.split('->').map((s) => s.trim()) as [string, string])
     const allowed = (from: string, to: string) =>
       allow.some(([f, t]) => matchPath(from, f) && matchPath(to, t))
-    const memo = new Map<string, number>()
-    const depth = (id: string, seen: Set<string>): number => {
-      if (memo.has(id)) return memo.get(id)!
-      let d = 0
-      for (const to of wholeTargets(graph, id)) {
-        if (graph.token(to)?.layer !== layer || seen.has(to) || allowed(id, to)) continue
-        d = Math.max(d, 1 + depth(to, new Set([...seen, to])))
+    // The longest chain inside one context: a link that light has never continues with one from dark.
+    const deepest = (id: string, when: When, seen: Set<string>): { depth: number; when: When } => {
+      let best = { depth: 0, when }
+      for (const v of graph.token(id)?.values ?? []) {
+        const here = both(when, v.when)
+        const to = v.refs.find((r) => !r.property && !r.targetPath)?.to
+        if (!here || !to || graph.token(to)?.layer !== layer || seen.has(to) || allowed(id, to)) continue
+        const next = deepest(to, here, new Set([...seen, to]))
+        if (next.depth + 1 > best.depth) best = { depth: next.depth + 1, when: next.when }
       }
-      memo.set(id, d)
-      return d
+      return best
     }
     for (const t of graph.tokens({ layer })) {
-      const d = depth(t.id, new Set([t.id]))
-      if (d > max)
+      const { depth, when } = deepest(t.id, {}, new Set([t.id]))
+      if (depth > max)
         report({
-          message: `"${t.id}" goes through ${d} ${layer} alias${d > 1 ? 'es' : ''} (max ${max})`,
+          message: `"${t.id}" goes through ${depth} ${layer} alias${depth > 1 ? 'es' : ''} (max ${max})`,
           nodes: [t.id, ...wholeTargets(graph, t.id)],
-          evidence: { depth: d, max, chain: graph.chain(t.id) },
+          evidence: {
+            depth,
+            max,
+            chain: graph.chain(t.id, { ...graph.defaultInput(), ...when }),
+            ...(Object.keys(when).length ? { when } : {}),
+          },
           token: t,
         })
     }
